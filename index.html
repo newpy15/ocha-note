@@ -166,6 +166,7 @@ summary{cursor:pointer;font-size:13px;color:var(--muted);padding:8px 0}
   <div id="fatal"></div>
 
   <main id="view"></main>
+  <footer style="margin:48px 0 16px;text-align:center;font-size:13px"><a href="privacy.html" style="color:inherit">개인정보처리방침</a></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -664,7 +665,7 @@ async function go(tab){
   if (mine !== nav) return;
   S.tab = S.tab || (session ? "day" : "post"); location.hash = S.tab;   // 처음 온 사람에게는 공개 기록부터 보여 준다
   if (S.trial !== !session) Object.assign(S, blank(), { tab: S.tab, trial: !session });   // 체험에서 고르던 것이 내 계정 화면으로 넘어가지 않게
-  S.signedIn = !!session; S.email = session ? session.user.email : ""; S.uid = session ? session.user.id : "";
+  S.signedIn = !!session; S.email = session ? session.user.email : ""; S.uid = session ? session.user.id : ""; S.github = session?.user.user_metadata?.github || "";
   $("#logoutBtn").hidden = !session; $("#loginBtn").hidden = !!session;
   [$("#title").textContent, $("#notice").textContent] = TITLE[S.tab];
   renderTabs();
@@ -794,7 +795,7 @@ function postForm(e){
     }); } },
     h("h2", {}, e.id ? "기록 고치기" : "기록 적기"),
     h("div", { class: "grid" }, nick ? field("별명", nick, "wide") : null, field("무엇을 고쳤나", f.title, "wide"), field("작업 이름", f.project), field("날짜", f.date), field("이유", f.reason), field("왜 고쳤나, 내 말로", f.why, "wide"),
-      field("지금 돌아보면 (안 적어도 됩니다)", f.back, "wide"), field("링크 (안 적어도 됩니다)", f.link, "wide"), field("누가 볼 수 있나", f.open)),
+      field("지금 돌아보면 (안 적어도 됩니다)", f.back, "wide"), S.github ? repoPick(f.link) : null, field("링크 (안 적어도 됩니다)", f.link, "wide"), field("누가 볼 수 있나", f.open)),
     h("div", { class: "row end", style: "margin-top:12px" }, h("button", { class: "btn ghost", type: "button", onclick: () => close() }, "취소"), save));
 }
 
@@ -1257,9 +1258,29 @@ function downloadJson(name, obj){
   const a = h("a", { href: URL.createObjectURL(blob), download: name });
   document.body.append(a); a.click(); a.remove();
 }
+function githubCard(){
+  const id = h("input", { maxlength: 39, value: S.github, placeholder: "예: newpy15", autocomplete: "off" });
+  return h("div", { class: "card" }, h("h2", {}, "GitHub 연동"),
+    h("p", { class: "muted small" }, "아이디를 저장하면 작업 기록을 쓸 때 내 공개 저장소를 골라 연결할 수 있습니다. 비밀번호나 열쇠는 받지 않습니다. 비우고 저장하면 연동이 풀립니다."),
+    h("form", { novalidate: true, onsubmit: ev => { ev.preventDefault(); guard(async () => {
+      const name = id.value.trim();
+      if (name && !/^[a-z\d][a-z\d-]{0,38}$/i.test(name)) throw new ApiError("GitHub 아이디는 영문, 숫자, 하이픈(-)만 쓸 수 있습니다.");
+      await sameUser(); const { error } = await client().auth.updateUser({ data: { github: name } });
+      if (error) throw new ApiError("저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+      S.github = name; toast(name ? "저장했습니다. 기록을 쓸 때 저장소를 고를 수 있습니다." : "연동을 풀었습니다.");
+    }); } }, field("GitHub 아이디", id), h("button", { class: "btn", type: "submit" }, "저장")));
+}
+function repoPick(link){
+  const pick = h("select", {}, h("option", { value: "" }, "불러오는 중"));
+  pick.addEventListener("change", () => { if (pick.value) link.value = pick.value; });
+  ghGet("https://api.github.com/users/" + encodeURIComponent(S.github) + "/repos?per_page=100&sort=pushed").then(list => fill(pick, h("option", { value: "" }, "저장소 고르기"),
+    list.filter(r => GH_LINK.test(r.html_url)).map(r => h("option", { value: r.html_url }, r.name))), e => fill(pick, h("option", { value: "" }, e.message)));
+  return field("내 GitHub 저장소", pick);
+}
 async function viewAccount(v){
   v.append(h("div", { class: "card" }, h("h2", {}, "내 계정"), h("p", {}, "로그인한 이메일: ", h("b", {}, S.email)),
     h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => guard(async () => { await signOutNow(); showAuth("로그아웃했습니다."); }) }, "로그아웃"))));
+  v.append(githubCard());
 
   v.append(h("div", { class: "card" }, h("h2", {}, "내 자료 내보내기"),
     h("p", { class: "muted small" }, "내 계획·할 일·실행 기록·5일 기록을 파일 하나(JSON)로 내려받습니다. 다른 사람의 자료는 들어 있지 않습니다."),
