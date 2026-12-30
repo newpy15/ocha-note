@@ -1,0 +1,1309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.supabase.co https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<title>오차노트, 계획과 실제를 적는 다이어리</title>
+<style>
+:root{
+  --bg:#fff5d6; --card:#fffdf6; --ink:#0a3b37; --muted:#4b6a63; --line:#ecdfb6; --field:#fff;
+  --teal:#0d7068; --soft:#dcece4; --coral:#f48067; --on-coral:#0a3b37; --over:#b4432c; --red:#a8321f; --red-soft:#fbe4dc; --on:#fff; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#082b28; --card:#0f3a36; --ink:#fbeec4; --muted:#a9c4b8; --line:#275650; --field:#0a312e;
+    --teal:#7cc9bb; --soft:#1b4e48; --over:#e0694f; --red:#ffab97; --red-soft:#4a2620; --on:#082b28; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 80px}
+header.top{display:flex;gap:8px 24px;align-items:center;flex-wrap:wrap;padding:16px 0;margin-bottom:16px}
+.logo{font-size:20px;font-weight:600}
+.badge{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+h1{font-size:30px;line-height:1.35;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-size:18px;font-weight:600;margin:0 0 4px}
+h3{font-size:15px;font-weight:600;margin:0 0 8px}
+p{margin:0 0 8px}
+b{font-weight:600}
+h1,h2,h3,.logo,.gap,.ttl,.tile b{color:var(--teal)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.notice{color:var(--muted);margin:0 0 16px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav.tabs button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit}
+nav.tabs button:hover{background:var(--soft)}
+nav.tabs button[aria-selected=true]{background:var(--teal);color:var(--on);font-weight:500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+.card.edit{border-color:var(--teal)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.grid .wide{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:500;margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid #7f978f;border-radius:8px;padding:8px 12px}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn{display:inline-block;font:inherit;font-weight:500;border:1px solid var(--teal);background:var(--teal);color:var(--on);border-radius:8px;padding:8px 16px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal)}
+.btn.danger{background:transparent;color:var(--red);border-color:transparent}
+.btn.danger:hover{background:var(--red-soft)}
+.btn.sm{padding:4px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.item{border-top:1px solid var(--line);padding:16px 0}
+.item:first-child{border-top:0}
+.item.done .ttl{color:var(--muted)}
+.ttl{font-weight:600;overflow-wrap:anywhere}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{font-size:12px;border-radius:6px;padding:2px 8px;background:var(--soft);color:var(--teal)}
+.chip.red{background:var(--red-soft);color:var(--red)}
+.chip.orange{background:var(--red-soft);color:var(--over)}
+.carry{background:var(--coral);color:var(--on-coral);border-radius:var(--radius);padding:16px 24px;margin-bottom:16px}
+.carry b{display:block;font-size:18px}
+.gap{font-size:52px;line-height:1.15;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr 76px;gap:16px;align-items:center;padding:8px 0}
+.bar .name{overflow-wrap:anywhere;line-height:1.4}
+.bar .val{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.track{display:grid}
+.track i{display:block;height:14px;min-width:2px}
+.plan{background:var(--coral)}
+.act{background:var(--teal)}
+.over{background:var(--over)}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.key i{display:inline-block;width:20px;height:12px;margin-right:6px;vertical-align:-1px}
+.change{display:flex;gap:12px;align-items:center;margin:8px 0;font-weight:500;color:var(--teal)}
+.change::before,.change::after{content:"";flex:1;border-top:1px dashed currentColor}
+.tiles{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:12px 0}
+.tile{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:12px;cursor:pointer;font:inherit}
+.tile[aria-pressed=true]{border-color:var(--teal);background:var(--soft)}
+.tile b{display:block;font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top;min-width:56px}
+th{font-weight:500;color:var(--muted)}
+.scroll{overflow-x:auto}
+.ok{color:var(--teal);font-weight:600} .bad{color:var(--red);font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:8px;max-width:90vw;z-index:60;display:none}
+#toast.bad{background:var(--red);color:var(--on)}
+.banner-err{background:var(--red-soft);color:var(--red);border-radius:8px;padding:12px 16px;margin:12px 0}
+.logo small{font-size:13px;font-weight:400;color:var(--muted);margin-left:8px}
+.trial{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:var(--soft);border-radius:var(--radius);padding:16px 24px;margin-bottom:16px}
+.trial p{flex:1 1 320px;margin:0}
+.week{display:grid;grid-template-columns:auto repeat(7,1fr) auto;gap:4px;align-items:center;margin-bottom:12px}
+.week button[data-day]{display:grid;justify-items:center;gap:0;border:0;background:transparent;color:var(--ink);font:inherit;padding:8px 0;border-radius:10px;cursor:pointer;min-width:0}
+.week button[data-day] span{font-size:13px;color:var(--muted)}
+.week button[data-day] b{font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}
+.week button[data-day] i{width:6px;height:6px;border-radius:50%}
+.week .dot{background:var(--coral)}
+.week button[data-day]:hover{background:var(--soft)}
+.week button[aria-current]{background:var(--teal);color:var(--on)}
+.week button[aria-current]:hover{background:var(--teal)}
+.week button[aria-current] span{color:var(--on)}
+.book{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:16px;overflow:hidden;container-type:inline-size}
+.date{display:flex;gap:12px;align-items:center;padding:20px 24px 12px}
+.date h2{font-size:28px;letter-spacing:-.02em;margin:0}
+.heads,.line{display:grid;grid-template-columns:1fr 1fr}
+.heads h3{margin:0;padding:8px 24px}
+.h-plan{background:var(--coral);color:var(--on-coral)!important}
+.h-act{background:var(--teal);color:var(--on)!important}
+.line{border-bottom:1px solid var(--line)}
+.l,.r{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:12px 24px;min-width:0;min-height:60px}
+.r{border-left:2px solid var(--line)}
+.l .ttl{flex:1 1 140px;color:var(--ink)}
+.num,.r strong{font-weight:600;font-variant-numeric:tabular-nums}
+.r strong{font-size:18px;color:var(--teal)}
+.r input{width:132px}
+.r .link{margin-left:auto}
+.link{border:0;background:none;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:4px 0;cursor:pointer}
+.google{display:flex;gap:12px;align-items:center;justify-content:center;width:100%;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:8px;padding:12px;font:inherit;font-weight:500;cursor:pointer;margin:12px 0 8px}
+.google:hover{background:#f3f6f5}
+.google:disabled{opacity:.5}
+summary{cursor:pointer;font-size:13px;color:var(--muted);padding:8px 0}
+.empty{padding:28px 24px;margin:0}
+.add{display:flex;flex-wrap:wrap;gap:8px;padding:16px 24px}
+.add input:first-child{flex:3 1 200px;width:auto}
+.add input[type=number]{flex:0 1 120px;width:auto}
+.add select{flex:1 1 160px;width:auto}
+.total{border-top:1px solid var(--line);padding:16px 24px}
+.total p{margin:8px 0 0}
+.whys{display:grid;gap:4px;margin:0 -12px 32px}
+.whys button{display:grid;grid-template-columns:168px 1fr 32px;gap:16px;align-items:center;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 12px;border-radius:8px;cursor:pointer}
+.whys button:hover,.post:hover{background:var(--soft)}
+.whys button[aria-pressed=true]{background:var(--soft);font-weight:600}
+.whys i{height:12px;background:var(--teal)}
+.whys b{text-align:right;font-variant-numeric:tabular-nums}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start;border-top:2px solid var(--ink)}
+.post{display:grid;grid-template-columns:56px 1fr;gap:8px;width:calc(100% + 12px);margin-left:-12px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;padding:16px 12px;cursor:pointer}
+.post b{display:block;font-weight:500;overflow-wrap:anywhere}
+.post small{color:var(--muted);font-size:13px}
+.post time{color:var(--muted);font-variant-numeric:tabular-nums}
+.post[aria-current]{background:var(--soft)}
+.post[aria-current] b{font-weight:600}
+.detail{padding:24px 0;position:sticky;top:0;outline:0;min-width:0}
+.detail h2{font-size:24px;line-height:1.4;letter-spacing:-.01em;margin:0 0 12px;overflow-wrap:anywhere}
+.detail h3{margin:24px 0 4px;font-size:13px;color:var(--muted)}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.detail a{color:var(--teal)}
+.detail>.body{font-size:17px;line-height:1.7}
+.talk{border-top:1px solid var(--line);margin-top:32px}
+.comment{padding:8px 0 12px}
+.talk form{display:grid;gap:12px;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr);gap:0}.detail{position:static;border-top:2px solid var(--ink)}.whys button{grid-template-columns:132px 1fr 24px;gap:12px}}
+@media(max-width:600px){.wrap{padding:0 16px 64px}.card{padding:16px}h1{font-size:24px}nav.tabs{order:3;flex-basis:100%}nav.tabs button{padding:8px 10px}.bar{grid-template-columns:1fr 72px;gap:4px 12px}.bar .name{grid-column:1/-1}.logo small{display:none}.trial{padding:16px}.week{grid-template-columns:repeat(7,1fr)}.week [data-day]{grid-row:2}#loginBtn,#logoutBtn{margin-left:auto}.week>.btn{grid-row:1;grid-column:1/4;justify-self:start}.week>.btn:last-child{grid-column:5/8;justify-self:end}.date{padding:16px 16px 12px}.date h2{font-size:22px}.heads h3,.l,.r{padding-left:12px;padding-right:12px}.add,.total{padding:16px}.r input{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">오차노트<small>계획과 실제, 고친 이유</small></div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="badge" id="status">서버 확인 중…</div>
+    <button class="btn sm" id="loginBtn" type="button" hidden>로그인</button>
+    <button class="btn sm ghost" id="logoutBtn" type="button" hidden>로그아웃</button>
+  </header>
+  <h1 id="title"></h1>
+  <p class="notice" id="notice"></p>
+  <div id="fatal"></div>
+
+  <main id="view"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/supabase-js-2.117.0.js"></script>
+<script>
+"use strict";
+/* ============ 도우미: 모든 글자는 textContent로만 화면에 넣는다(스크립트 모양 글자도 그대로 보임) ============ */
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  let value;
+  for (const [k, v] of Object.entries(props || {})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") value = v;
+    else if (k === "disabled" || k === "checked" || k === "hidden") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)){
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  if (value !== undefined) el.value = value;
+  return el;
+}
+const fill = (box, ...kids) => box.replaceChildren(...h("div", {}, kids).childNodes);   // h()처럼 빈 항목은 빼고 채운다
+const $ = (s, r = document) => r.querySelector(s);
+let toastTimer;
+function toast(msg, bad){
+  const t = $("#toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 3800);
+}
+/* ============ 설정: Supabase 프로젝트 값 (README 참고) ============
+   SUPABASE_KEY에는 '공개용(publishable)' 키만 넣습니다. 관리자용 비밀 키는 절대 넣지 마세요. */
+const SUPABASE_URL = "https://gwxllisihhugupgyanys.supabase.co";
+const SUPABASE_KEY = "sb_publishable_7fSv7GCweipfU7kWKb-DLQ_FMVbtJ59";
+
+/* ===== DATA ENGINE START ===== 로그인은 Supabase Auth(supabase-js 2.117.0)가 맡습니다.
+   자료는 DB 함수(supabase.sql)만 거쳐서 다루며, 함수가 "지금 요청한 사람"을 확인해 그 사람의 자료만 줍니다.
+   여기서는 입력 확인과 호출만 합니다. */
+const SCHEMA_VERSION = "pds-schema-v3";
+class ApiError extends Error { constructor(message){ super(message); } }
+
+const KST_MS = 9 * 3600 * 1000;
+const kstParts = ms => new Date(ms + KST_MS).toISOString();               // 서울 시각을 ISO 모양으로
+const todayKst = () => kstParts(Date.now()).slice(0, 10);                  // 화면 기본값 용도(집계의 "오늘"은 DB가 계산)
+const fmtKst = iso => iso ? kstParts(Date.parse(iso)).slice(0, 16).replace("T", " ") : "—";   // 서울 시각으로 보여 주기
+
+const LABEL = { title: "계획 이름 또는 할 일", category: "종류", start_date: "시작일", end_date: "끝나는 날", priority: "우선순위", success_criteria: "성공 기준",
+  estimated_minutes: "예상 시간", actual_minutes: "걸린 시간", plan_id: "계획", todo_id: "할 일", started_at: "시작 시각", ended_at: "끝 시각", blocked_reason: "막힌 이유", text: "넘길 한 줄",
+  question: "질문", metric_name: "관찰 지표", unit: "단위", rounding_digits: "반올림 자리", week_start: "주 시작 요일", note: "메모", reason: "바꾸는 이유", rule_before: "바꾸기 전 규칙", rule_after: "바꾼 뒤 규칙", from: "기간 시작", to: "기간 끝", nickname: "별명", comment: "댓글", post_title: "무엇을 고쳤나", project: "작업 이름", work_date: "날짜", why: "왜 고쳤나", look_back: "지금 돌아보면", link: "링크" };
+function vText(d, key, max, required = true){
+  let v = d[key] ?? "";
+  if (typeof v !== "string") throw new ApiError(LABEL[key] + ": 글자여야 합니다.");
+  v = v.trim();
+  if (required && !v) throw new ApiError(LABEL[key] + ": 입력하세요.");
+  if ([...v].length > max) throw new ApiError(LABEL[key] + ": " + max + "자 이하여야 합니다.");
+  return v;
+}
+function vDate(d, key, required = true){
+  const v = d[key];
+  if (v === undefined || v === null || v === ""){
+    if (required) throw new ApiError(LABEL[key] + ": 입력하세요.");
+    return null;
+  }
+  const ok = typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
+  if (!ok) throw new ApiError(LABEL[key] + ": YYYY-MM-DD 형식의 날짜여야 합니다.");
+  return v;
+}
+function vInt(d, key, lo, hi, required = true){
+  const v = d[key];
+  if (v === undefined || v === null || v === ""){
+    if (required) throw new ApiError(LABEL[key] + ": 입력하세요.");
+    return null;
+  }
+  const n = Number(v);
+  if (typeof v === "boolean" || !Number.isInteger(n)) throw new ApiError(LABEL[key] + ": 숫자여야 합니다.");
+  if (n < lo || n > hi) throw new ApiError(LABEL[key] + ": " + lo + "~" + hi + " 사이여야 합니다.");
+  return n;
+}
+function vTags(raw){
+  const out = [];
+  for (let t of Array.isArray(raw) ? raw : String(raw ?? "").split(",")){
+    t = String(t).trim().toLowerCase();
+    if (!t) continue;
+    if ([...t].length > 20) throw new ApiError("태그는 20자 이하여야 합니다.");
+    if (!out.includes(t)) out.push(t);
+  }
+  if (out.length > 10) throw new ApiError("태그는 10개까지 넣을 수 있습니다.");
+  return out;
+}
+// 서울 시각 입력(예: 2026-11-03T21:00 또는 ...+09:00) → DB로 보낼 ISO
+function vDateTime(d, key){
+  const v = d[key];
+  if (v === undefined || v === null || v === "") return null;
+  const ms = typeof v === "string" ? Date.parse(/(Z|[+-]\d\d:\d\d)$/.test(v) ? v : v + "+09:00") : NaN;
+  if (Number.isNaN(ms)) throw new ApiError(LABEL[key] + ": 날짜와 시각 형식이어야 합니다.");
+  return new Date(ms).toISOString();
+}
+
+/* ----- 로그인 (Supabase Auth) ----- */
+let _client = null;
+function client(){
+  if (_client) return _client;
+  if (/YOUR-/.test(SUPABASE_URL) || /YOUR-/.test(SUPABASE_KEY)) throw new Error("index.html 위쪽의 SUPABASE_URL과 SUPABASE_KEY를 채워 주세요.");
+  if (typeof supabase === "undefined") throw new Error("로그인 라이브러리(vendor/supabase-js-2.117.0.js)를 불러오지 못했습니다.");
+  // 로그인 값은 이 브라우저에만 저장되고, 주소(URL)에는 절대 싣지 않는다(detectSessionInUrl: false).
+  // 자료는 DB 의 diary2 칸(스키마)에만 있다. 같은 프로젝트의 6번 자료(public 칸)와 섞이지 않는다.
+  _client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: "diary2" }, auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce" } });
+  return _client;
+}
+const OFFLINE = "로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.";
+const isOffline = e => e.name === "AuthRetryableFetchError" || /failed to fetch|networkerror|load failed/i.test(e.message);
+async function currentSession(){
+  const { data, error } = await client().auth.getSession();
+  if (error && isOffline(error)) throw new Error(OFFLINE);   // 로그인한 사람을 체험 화면으로 떨어뜨리지 않는다
+  return data.session;
+}
+const SAME_LOGIN_MESSAGE = "이메일 또는 비밀번호가 맞지 않습니다.";   // 아이디가 없을 때와 비밀번호가 틀렸을 때 똑같은 문구
+async function signUp(email, password){
+  const { data, error } = await client().auth.signUp({ email, password });
+  if (error){
+    if (/already|registered|exists/i.test(error.message + " " + (error.code || ""))) throw new Error("이미 가입된 이메일입니다.");
+    throw new Error(isOffline(error) ? OFFLINE : error.message);
+  }
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error("이미 가입된 이메일입니다.");
+  if (!data.session) throw new Error("가입했습니다. 받은 메일에서 확인을 누른 뒤 로그인하세요.");
+  return data.session;
+}
+async function signIn(email, password){
+  const { data, error } = await client().auth.signInWithPassword({ email, password });
+  if (error){
+    if (/invalid login|invalid credentials|not found/i.test(error.message)) throw new Error(SAME_LOGIN_MESSAGE);
+    throw new Error(isOffline(error) ? OFFLINE : error.message);
+  }
+  return data.session;
+}
+function siteUrl(){ return /^http/.test(location.protocol) ? location.origin + location.pathname : null; }
+async function signInGoogle(){
+  const back = siteUrl();
+  if (!back) throw new Error("파일로 열면 구글 로그인을 쓸 수 없습니다. 인터넷 주소로 열거나 이메일로 로그인해 주세요.");
+  let on;   // 꺼진 채로 보내면 되돌아올 수 없는 오류 화면이 나오므로 먼저 확인한다
+  try { on = (await (await fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: SUPABASE_KEY } })).json()).external.google; } catch { throw new Error(OFFLINE); }
+  if (!on) throw new Error("구글 로그인은 아직 준비 중입니다. 이메일로 로그인해 주세요.");
+  const { error } = await client().auth.signInWithOAuth({ provider: "google", options: { redirectTo: back, queryParams: { prompt: "select_account" } } });
+  if (error) throw new Error(isOffline(error) ? OFFLINE : error.message);
+}
+// 구글에서 돌아온 주소에는 로그인 값이 아니라 한 번만 쓰는 확인 코드가 있다. 이 브라우저에 둔 짝(PKCE)이 있어야만 로그인으로 바뀐다.
+async function finishGoogle(search, hash){
+  const q = new URLSearchParams(search), code = q.get("code"), err = q.get("error") || new URLSearchParams(hash.slice(1)).get("error");
+  if (!code && !err) return false;
+  history.replaceState(null, "", location.pathname);
+  if (err === "access_denied") throw new Error("구글 로그인을 취소했습니다.");
+  const { error } = err ? { error: { message: err } } : await client().auth.exchangeCodeForSession(code);
+  if (error) throw new Error(isOffline(error) ? OFFLINE : "구글 로그인을 마치지 못했습니다. 다시 눌러 주세요.");
+  return true;
+}
+async function signOutNow(){
+  const { error } = await client().auth.signOut();
+  if (error) throw new Error("로그아웃하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+}   // 서버가 이 로그인(세션)을 지운다 → 이전 값은 401
+
+/* ----- 체험: 로그인 전에는 서버 대신 이 브라우저에 저장한다. DB 함수와 같은 이름, 같은 모양의 답을 준다 ----- */
+const TRIAL_KEY = "ocha-trial-v1";
+const addDays = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+const monday = day => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
+function trialSample(){   // sample 표시가 있는 것은 예시라서 내 계정으로 옮기지 않는다
+  const d = { seq: 100, plans: [], plan_history: [], todos: [], exec_logs: [], reviews: [] }, today = todayKst(), week = monday(today), at = new Date().toISOString();
+  [["EP1", "지난주 네트워크 공부", addDays(week, -7)], ["EP2", "이번 주 네트워크 공부", week]].forEach(([id, title, start], i) => d.plans.push({ id, title, category: "공부", start_date: start, end_date: addDays(start, 6),
+    priority: 2, success_criteria: "하루에 하나씩 끝내기", estimated_minutes: 300, seq: i, sample: true }));
+  d.reviews.push({ plan_id: "EP1", carry_text: "한 번에 30분까지만 잡기", sample: true });
+  [["OSI 7계층 정리", 0, 60, 40], ["TCP와 UDP 비교", 0, 30, 65], ["서브넷 계산 연습", 0, 30, null], ["HTTP 상태 코드 외우기", -1, 20, 25], ["공유기 설정 살펴보기", -2, 40, 40], ["DNS 동작 정리", -3, 30, 55]].forEach(([title, ago, est, act], i) => {
+    const day = addDays(today, ago), id = "ET" + i;
+    d.todos.push({ id, plan_id: day < week ? "EP1" : "EP2", title, status: act == null ? "todo" : "done", deadline: day, priority: 2, tags: [], estimated_minutes: est, completed_at: act == null ? null : at, seq: i, sample: true });
+    if (act != null) d.exec_logs.push({ id: "EL" + i, todo_id: id, started_at: null, ended_at: null, actual_minutes: act, blocked_reason: "", is_completion: true, idempotency_key: "sample" + i, seq: i, sample: true });
+  });
+  return d;
+}
+let trialMemory = null;   // 저장이 막힌 브라우저에서는 창을 닫을 때까지만 기억한다
+function trialSaved(){
+  let d = trialMemory;
+  try { d = JSON.parse(localStorage.getItem(TRIAL_KEY)) || d; } catch { /* 깨졌거나 막혀 있으면 예시로 시작한다 */ }
+  return d && ["plans", "plan_history", "todos", "exec_logs", "reviews"].every(k => Array.isArray(d[k])) ? d : null;
+}
+function trialSave(d){ trialMemory = d; try { localStorage.setItem(TRIAL_KEY, JSON.stringify(d)); trialMemory = null; } catch { /* 위 trialMemory 로 이어 간다 */ } }
+function trialClear(){ trialMemory = null; try { localStorage.removeItem(TRIAL_KEY); } catch { /* 저장된 것이 없다 */ } }
+function trialMine(){   // 내가 적거나 고친 것과, 그것이 딸린 계획만
+  const d = trialSaved(); if (!d) return null;
+  const mine = x => !x.sample, todos = d.todos.filter(mine), has = new Set(todos.map(t => t.id)), plans = d.plans.filter(p => mine(p) || todos.some(t => t.plan_id === p.id));
+  return plans.length ? { plans, todos, exec_logs: d.exec_logs.filter(l => has.has(l.todo_id)), plan_history: d.plan_history, reviews: d.reviews.filter(mine) } : null;
+}
+const need = (x, what) => { if (!x) throw new Error(what + " 찾을 수 없습니다."); return x; };
+function trialView(d){
+  const today = todayKst();
+  return d.todos.map(t => { const logs = d.exec_logs.filter(l => l.todo_id === t.id);
+    return { ...t, plan_title: d.plans.find(p => p.id === t.plan_id).title, actual_minutes: logs.reduce((s, l) => s + (l.actual_minutes || 0), 0), log_count: logs.length,
+      blocked: logs.some(l => l.blocked_reason), delayed: t.status !== "done" && !!t.deadline && t.deadline < today }; });
+}
+function trialScope(d, a){
+  const ids = d.plans.filter(p => (!a.p_plan_id || p.id === a.p_plan_id) && (!a.p_from || p.end_date >= a.p_from) && (!a.p_to || p.start_date <= a.p_to)).map(p => p.id);
+  return trialView(d).filter(t => ids.includes(t.plan_id));
+}
+function trialSum(items){
+  const n = f => items.filter(f).length, sum = k => items.reduce((s, t) => s + (t[k] || 0), 0), est = sum("estimated_minutes"), act = sum("actual_minutes");
+  return { todo_count: items.length, done_count: n(t => t.status === "done"), delayed_count: n(t => t.delayed), blocked_count: n(t => t.blocked), estimated_minutes: est, actual_minutes: act, diff_minutes: act - est };
+}
+function trialLog(d, a, done){
+  const old = d.exec_logs.find(l => l.idempotency_key === a.p_key);
+  if (old) return { duplicate: true, log: old };
+  if (!done && !a.p_started && !a.p_ended && a.p_actual == null && !a.p_blocked) throw new Error("시작·끝 시각, 걸린 시간, 막힌 이유 중 하나는 적어야 합니다.");
+  const span = a.p_started && a.p_ended ? Math.round((Date.parse(a.p_ended) - Date.parse(a.p_started)) / 6e4) : null;
+  const log = { id: "L" + ++d.seq, todo_id: a.p_todo_id, started_at: a.p_started, ended_at: a.p_ended, actual_minutes: a.p_actual ?? span, blocked_reason: a.p_blocked, is_completion: done, idempotency_key: a.p_key || uid(), seq: d.seq, created_at: new Date().toISOString() };
+  d.exec_logs.push(log);
+  return { duplicate: false, log };
+}
+const planOf = a => ({ title: a.p_title, category: a.p_category, start_date: a.p_start, end_date: a.p_end, priority: a.p_priority, success_criteria: a.p_criteria, estimated_minutes: a.p_estimated });
+const todoOf = a => ({ plan_id: a.p_plan_id, title: a.p_title, deadline: a.p_deadline, priority: a.p_priority, tags: a.p_tags, estimated_minutes: a.p_estimated });
+const TRIAL = {
+  app_meta: () => ({ today_seoul: todayKst() }),
+  plans_list: d => d.plans.toSorted((a, b) => a.priority - b.priority || a.start_date.localeCompare(b.start_date) || a.seq - b.seq),
+  plan_create: (d, a) => { const p = { id: "P" + ++d.seq, seq: d.seq, ...planOf(a) }; d.plans.push(p); return p; },
+  plan_update: (d, a) => { const p = need(d.plans.find(x => x.id === a.p_id), "계획을"), next = planOf(a);
+    for (const k in next) if (next[k] !== p[k]) d.plan_history.push({ id: ++d.seq, plan_id: p.id, field: k, old_value: String(p[k]), new_value: String(next[k]), changed_at: new Date().toISOString() });
+    delete p.sample; return Object.assign(p, next); },
+  plan_delete: (d, a) => { const gone = d.todos.filter(t => t.plan_id === a.p_id).map(t => t.id); d.plans = d.plans.filter(p => p.id !== a.p_id); d.todos = d.todos.filter(t => t.plan_id !== a.p_id);
+    d.exec_logs = d.exec_logs.filter(l => !gone.includes(l.todo_id)); for (const k of ["reviews", "plan_history"]) d[k] = d[k].filter(r => r.plan_id !== a.p_id); return { ok: true }; },
+  plan_history_list: (d, a) => d.plan_history.filter(x => x.plan_id === a.p_id).reverse(),
+  plan_carry: (d, a) => { need(d.plans.find(p => p.id === a.p_id), "계획을"); d.reviews = d.reviews.filter(r => r.plan_id !== a.p_id); d.reviews.push({ plan_id: a.p_id, carry_text: a.p_text }); return { ok: true }; },
+  todo_list: (d, a) => {
+    const q = (a.p_q || "").trim().toLowerCase(), key = { deadline: "deadline", priority: "priority", estimate: "estimated_minutes", created: "seq", title: "title" }[a.p_sort], s = a.p_dir === "desc" ? -1 : 1;
+    return trialView(d).filter(t => (!a.p_plan_id || t.plan_id === a.p_plan_id) && (!a.p_status || (a.p_status === "open" ? t.status !== "done" : t.status === a.p_status)) && (!a.p_priority || t.priority === a.p_priority)
+      && (!a.p_tag || t.tags.includes(a.p_tag.trim().toLowerCase())) && (!q || t.title.toLowerCase().includes(q) || t.tags.some(g => g.includes(q))) && (!a.p_delayed || t.delayed))
+      .sort((x, y) => (x[key] == null) - (y[key] == null) || (x[key] === y[key] ? 0 : (x[key] < y[key] ? -s : s)) || x.priority - y.priority || x.seq - y.seq); },
+  todo_get: (d, a) => need(trialView(d).find(t => t.id === a.p_id), "할 일을"),
+  todo_create: (d, a) => { need(d.plans.find(p => p.id === a.p_plan_id), "계획을"); const t = { id: "T" + ++d.seq, seq: d.seq, status: "todo", completed_at: null, ...todoOf(a) }; d.todos.push(t); return t; },
+  todo_update: (d, a) => { const t = need(d.todos.find(x => x.id === a.p_id), "할 일을"); need(d.plans.find(p => p.id === a.p_plan_id), "계획을"); delete t.sample; return Object.assign(t, todoOf(a), a.p_status ? { status: a.p_status } : {}); },
+  todo_delete: (d, a) => { d.todos = d.todos.filter(t => t.id !== a.p_id); d.exec_logs = d.exec_logs.filter(l => l.todo_id !== a.p_id); return { ok: true }; },
+  complete_todo: (d, a) => { const t = need(d.todos.find(x => x.id === a.p_todo_id), "할 일을"); if (t.status === "done") return { duplicate: true, log: d.exec_logs.find(l => l.todo_id === t.id && l.is_completion) };
+    const r = trialLog(d, a, true); if (!r.duplicate){ delete t.sample; t.status = "done"; t.completed_at = new Date().toISOString(); } return r; },
+  reopen_todo: (d, a) => { const t = need(d.todos.find(x => x.id === a.p_todo_id), "할 일을"); delete t.sample; t.status = "doing"; t.completed_at = null; d.exec_logs.forEach(l => { if (l.todo_id === t.id) l.is_completion = false; }); return { ok: true }; },
+  add_log: (d, a) => { delete need(d.todos.find(x => x.id === a.p_todo_id), "할 일을").sample; return trialLog(d, a, false); },
+  log_list: (d, a) => d.exec_logs.filter(l => !a.p_todo_id || l.todo_id === a.p_todo_id).reverse(),
+  log_delete: (d, a) => { d.exec_logs = d.exec_logs.filter(l => l.id !== a.p_id); return { ok: true }; },
+  review_summary: (d, a) => ({ ...trialSum(trialScope(d, a)), carry_text: a.p_plan_id ? (d.reviews.find(r => r.plan_id === a.p_plan_id) || {}).carry_text || "" : null }),
+  review_records: (d, a) => { const m = a.p_metric, items = trialScope(d, a).filter(t => ({ done: t.status === "done", delayed: t.delayed, blocked: t.blocked, estimate: t.estimated_minutes != null, actual: t.log_count > 0 })[m] ?? true);
+    return { items, logs: m === "actual" || m === "blocked" ? d.exec_logs.filter(l => (m === "actual" || l.blocked_reason) && items.some(t => t.id === l.todo_id)).map(l => ({ ...l, todo_title: items.find(t => t.id === l.todo_id).title })) : [] }; },
+  review_by_period: (d, a) => d.plans.filter(p => (!a.p_from || p.end_date >= a.p_from) && (!a.p_to || p.start_date <= a.p_to)).sort((x, y) => x.start_date.localeCompare(y.start_date) || x.seq - y.seq).map(p => ({ ...p, ...trialSum(trialView(d).filter(t => t.plan_id === p.id)) })),
+};
+function trialRpc(fn, args){
+  const d = trialSaved() || trialSample();
+  if (!TRIAL[fn]) throw new Error("로그인한 뒤에 쓸 수 있습니다.");
+  const r = TRIAL[fn](d, args);
+  if (!/list|get|review|meta/.test(fn)) trialSave(d);   // 읽기만 했으면 저장하지 않는다
+  return structuredClone(r);
+}
+
+/* ----- 자료 호출: DB 함수만 부른다 ----- */
+async function rpc(fn, args = {}){
+  return S.trial ? trialRpc(fn, args) : remote(fn, args);
+}
+async function remote(fn, args = {}){   // 공개 글은 로그인하지 않아도 서버에서 읽는다
+  const { data, error, status } = await client().rpc(fn, args);
+  if (error){
+    if (status === 401){
+      await client().auth.signOut({ scope: "local" }).catch(() => {});
+      throw Object.assign(new Error("로그인이 필요하거나 이미 끝났습니다. 다시 로그인하세요."), { authLost: true });
+    }
+    if (error.code === "PGRST202") throw new Error("DB 함수를 찾을 수 없습니다. supabase.sql을 실행했는지 확인하세요.");
+    throw new Error(isOffline(error) ? OFFLINE : error.message || "요청에 실패했습니다.");
+  }
+  return data;
+}
+
+/* ----- 라우트 ----- */
+const ROUTES = [];
+const route = (method, pattern, fn) => ROUTES.push([method, new RegExp("^" + pattern + "$"), fn]);
+const oneTodo = id => rpc("todo_get", { p_id: id });
+
+route("GET", "/meta", async () => ({ ...(await rpc("app_meta")), schema_version: SCHEMA_VERSION }));
+
+// 계획
+function planArgs(b){
+  const start = vDate(b, "start_date"), end = vDate(b, "end_date");
+  if (end < start) throw new ApiError("끝나는 날은 시작하는 날보다 같거나 뒤여야 합니다.");
+  return { p_title: vText(b, "title", 200), p_category: vText(b, "category", 30), p_start: start, p_end: end,
+    p_priority: vInt(b, "priority", 1, 3), p_criteria: vText(b, "success_criteria", 500), p_estimated: vInt(b, "estimated_minutes", 0, 100000) };
+}
+route("GET", "/plans", async () => ({ items: await rpc("plans_list") }));
+route("POST", "/plans", async c => ({ item: await rpc("plan_create", planArgs(c.body)) }));
+route("PUT", "/plans/([\\w-]+)", async (c, id) => ({ item: await rpc("plan_update", { p_id: id, ...planArgs(c.body) }) }));   // 예전 값은 DB 트리거가 plan_history에 남김
+route("DELETE", "/plans/([\\w-]+)", async (c, id) => rpc("plan_delete", { p_id: id }));
+route("GET", "/plans/([\\w-]+)/history", async (c, id) => ({ items: await rpc("plan_history_list", { p_id: id }) }));
+route("PUT", "/plans/([\\w-]+)/carry", async (c, id) => rpc("plan_carry", { p_id: id, p_text: vText(c.body, "text", 200, false) }));
+
+// 할 일 (거르기·검색·정렬은 DB의 todo_list 함수가 합니다)
+const SORTS = { deadline: "마감일", priority: "우선순위", estimate: "예상 시간", created: "만든 순서", title: "제목" };
+route("GET", "/todos", async c => {
+  const q = k => c.query.get(k) || "";
+  const sort = SORTS[q("sort")] ? q("sort") : "deadline", dir = q("dir") === "desc" ? "desc" : "asc";
+  const items = await rpc("todo_list", { p_plan_id: q("plan_id") || null, p_status: q("status") || null,
+    p_priority: q("priority") ? Number(q("priority")) : null, p_tag: q("tag") || null, p_q: q("q") || null,
+    p_delayed: q("delayed") === "1", p_sort: sort, p_dir: dir });
+  let desc = SORTS[sort] + " " + (dir === "desc" ? "내림차순" : "오름차순");
+  desc += sort !== "created" ? " · 같은 값이면 우선순위(높은 순) → 만든 순서" : " · 같은 값이 없으므로 만든 순서 그대로";
+  if (sort === "deadline" || sort === "estimate") desc += " · 값이 비어 있는 할 일은 항상 맨 뒤";
+  return { items, sort, dir, sort_description: desc };
+});
+function todoArgs(b){
+  return { p_plan_id: vText(b, "plan_id", 40), p_title: vText(b, "title", 200), p_deadline: vDate(b, "deadline", false), p_priority: vInt(b, "priority", 1, 3),
+    p_tags: vTags(b.tags), p_estimated: vInt(b, "estimated_minutes", 0, 100000, false) };
+}
+route("POST", "/todos", async c => ({ item: await rpc("todo_create", todoArgs(c.body)) }));
+route("PUT", "/todos/([\\w-]+)", async (c, id) => {
+  const status = c.body.status === "todo" || c.body.status === "doing" ? c.body.status : null;   // 완료·되돌리기는 전용 기능으로만
+  return { item: await rpc("todo_update", { p_id: id, ...todoArgs(c.body), p_status: status }) };
+});
+route("DELETE", "/todos/([\\w-]+)", async (c, id) => rpc("todo_delete", { p_id: id }));
+
+function idemKey(c, fallback){
+  const key = String(c.headers["Idempotency-Key"] || c.body.idempotency_key || "").trim();
+  if (key.length > 100) throw new ApiError("Idempotency-Key가 너무 깁니다.");
+  return key || fallback;
+}
+function logArgs(b){
+  const s = vDateTime(b, "started_at"), e = vDateTime(b, "ended_at");
+  if (s && e && Date.parse(e) < Date.parse(s)) throw new ApiError("끝난 시각은 시작 시각보다 같거나 뒤여야 합니다.");
+  return { p_started: s, p_ended: e, p_actual: vInt(b, "actual_minutes", 0, 100000, false), p_blocked: vText(b, "blocked_reason", 300, false) };
+}
+// 완료는 할 일당 한 번만 기록됩니다(DB 함수 complete_todo + 유일 인덱스).
+route("POST", "/todos/([\\w-]+)/complete", async (c, id) => {
+  const r = await rpc("complete_todo", { p_todo_id: id, p_key: idemKey(c, null), ...logArgs(c.body) });
+  return { duplicate: r.duplicate, log: r.log, item: await oneTodo(id) };
+});
+route("POST", "/todos/([\\w-]+)/reopen", async (c, id) => { await rpc("reopen_todo", { p_todo_id: id }); return { item: await oneTodo(id) }; });
+
+// 실행 기록
+route("GET", "/logs", async c => ({ items: await rpc("log_list", { p_todo_id: c.query.get("todo_id") || null }) }));
+route("POST", "/logs", async c => {
+  const key = idemKey(c, "");
+  if (!key) throw new ApiError("Idempotency-Key(또는 idempotency_key)가 필요합니다.");
+  return rpc("add_log", { p_todo_id: vText(c.body, "todo_id", 40), p_key: key, ...logArgs(c.body) });
+});
+route("DELETE", "/logs/([\\w-]+)", async (c, id) => rpc("log_delete", { p_id: id }));
+
+// 돌아보기 (집계는 DB 함수)
+const reviewArgs = c => ({ p_plan_id: c.query.get("plan_id") || null, p_from: c.query.get("from") ? vDate({ from: c.query.get("from") }, "from") : null,
+  p_to: c.query.get("to") ? vDate({ to: c.query.get("to") }, "to") : null });
+route("GET", "/review", async c => rpc("review_summary", reviewArgs(c)));
+route("GET", "/review/records", async c => rpc("review_records", { p_metric: c.query.get("metric") || "", ...reviewArgs(c) }));
+route("GET", "/review/periods", async c => { const a = reviewArgs(c); return { items: await rpc("review_by_period", { p_from: a.p_from, p_to: a.p_to }) }; });
+
+// 5일 기록
+route("GET", "/experiment", async () => rpc("experiment_summary"));
+route("POST", "/experiment", async c => rpc("experiment_save", { p_question: vText(c.body, "question", 200), p_metric: vText(c.body, "metric_name", 60),
+  p_unit: vText(c.body, "unit", 20), p_digits: vInt(c.body, "rounding_digits", 0, 3), p_week_start: vInt(c.body, "week_start", 1, 7) }));
+route("POST", "/daily", async c => {
+  const n = Number(c.body.value);
+  if (c.body.value === "" || c.body.value == null || !Number.isFinite(n) || n < 0 || n > 99999999) throw new ApiError("값은 0 이상의 숫자로 적어 주세요.");
+  return rpc("daily_save", { p_value: n, p_note: vText(c.body, "note", 200, false) });
+});
+route("POST", "/rule-change", async c => rpc("rule_change_save", { p_reason: vText(c.body, "reason", 300), p_before: vText(c.body, "rule_before", 200), p_after: vText(c.body, "rule_after", 200) }));
+
+// 내 계정
+const exportData = () => rpc("export_all");
+const importT06 = data => rpc("import_t06", { p: data });
+async function sameUser(){   // 다른 창에서 계정이 바뀌었으면 이 화면의 요청을 보내지 않는다
+  const s = await currentSession();
+  if (s && s.user.id !== S.uid) throw Object.assign(new Error("다른 창에서 계정이 바뀌었습니다. 새로고침해 주세요."), { authLost: true });
+}
+async function deleteAccount(){ await sameUser(); await rpc("delete_my_account"); await client().auth.signOut({ scope: "local" }).catch(() => {}); }
+
+// 화면에서 쓰는 호출 창구: api("GET", "/api/todos?sort=priority")
+async function api(method, path, body, headers = {}){
+  if (!S.trial) await sameUser();
+  const url = new URL(path, "http://local"), p = url.pathname.replace(/^\/api/, "") || "/";
+  for (const [m, rx, fn] of ROUTES){
+    const match = rx.exec(p);
+    if (m !== method || !match) continue;
+    return fn({ query: url.searchParams, body: body || {}, headers }, ...match.slice(1));
+  }
+  throw new Error("없는 주소입니다.");
+}
+/* ===== DATA ENGINE END ===== */
+
+// 확인 창: 브라우저의 confirm() 은 일부 환경(앱 안 브라우저 등)에서 아예 안 뜨고 "취소"로 처리되므로, 화면 안에 직접 그린다.
+function uiConfirm(message){
+  return new Promise(resolve => {
+    const done = v => { overlay.remove(); resolve(v); };
+    const okBtn = h("button", { class: "btn", type: "button", onclick: () => done(true) }, "확인");
+    const overlay = h("div", { role: "dialog", "aria-modal": "true", style: "position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px" },
+      h("div", { class: "card", style: "max-width:440px;margin:0" },
+        h("p", { style: "font-weight:600;white-space:pre-wrap" }, message),
+        h("div", { class: "row end" }, h("button", { class: "btn ghost", type: "button", onclick: () => done(false) }, "취소"), okBtn)));
+    document.body.append(overlay); okBtn.focus();
+  });
+}
+async function guard(fn){
+  try { return await fn(); }
+  catch (e){ if (e.authLost){ showAuth(e.message); return; } toast(e.message, true); }
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+const PRIO = { 1: "높음", 2: "보통", 3: "낮음" };
+const STATUS = { todo: "할 일", doing: "진행 중", done: "완료" };
+const CATS = ["운동", "공부", "업무", "게임 연습", "기타"];
+const min = m => m == null ? "—" : m + "분";
+const signed = m => (m > 0 ? "+" : "") + m + "분";
+const dt = fmtKst;                                           // DB의 시각(UTC)을 서울 시간으로 보여 줌
+const toKst = local => local ? local + ":00+09:00" : "";   // datetime-local 입력 → 서울 시각
+
+function field(label, input, cls){ return h("div", { class: cls || "" }, h("label", {}, label), input); }
+function prioSelect(v){ return h("select", {}, [1, 2, 3].map(n => h("option", { value: n, selected: n === v ? "" : null }, n + " · " + PRIO[n]))); }
+
+/* ============ 상태 ============ */
+const blank = () => ({ plans: [], planId: "", meta: null, tab: "day", day: "", trial: false,
+  editPlan: null, editTodo: null, todoQ: { q: "", status: "", priority: "", tag: "", sort: "deadline", dir: "asc" },
+  logTodo: "", review: { metric: "", from: "", to: "" }, nick: null, post: { id: "", reason: "", mine: false, edit: null } });
+const S = blank();
+
+async function loadMeta(){
+  S.meta = await api("GET", "/api/meta");
+  $("#status").textContent = S.trial ? "" : S.email;
+}
+function planSelect(value, withAll){
+  return h("select", { value }, withAll ? h("option", { value: "" }, "전체 계획") : null,
+    S.plans.map(p => h("option", { value: p.id }, p.title)));
+}
+
+/* ============ 로그인 화면 ============ */
+let authMode = "login", mailOpen = false;
+const GOOGLE_G = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>');
+let nav = 0;   // 화면을 옮기거나 로그아웃하면 늘어난다. 늦게 온 응답을 버리는 데 쓴다
+function showAuth(msg){
+  nav++; document.querySelectorAll("[role=dialog]").forEach(x => x.remove());
+  Object.assign(S, blank(), { signedIn: false, email: "", tab: S.tab });   // 다음 사람에게 앞사람의 내용이 보이지 않게 모두 비운다
+  $("#tabs").replaceChildren(); $("#logoutBtn").hidden = $("#loginBtn").hidden = true;
+  $("#status").textContent = "";
+  $("#title").textContent = "내 다이어리를 저장하고 이어서 씁니다";
+  $("#notice").textContent = "컴퓨터에서 적은 계획을 휴대폰에서도 볼 수 있습니다. 내 기록은 나만 볼 수 있습니다.";
+  $("#view").replaceChildren(authCard(msg));
+}
+function authCard(msg){
+  const signup = authMode === "signup";
+  const email = h("input", { type: "email", autocomplete: "email", maxlength: 120, required: true });
+  const pw = h("input", { type: "password", autocomplete: signup ? "new-password" : "current-password", maxlength: 72, required: true });
+  const pw2 = signup ? h("input", { type: "password", autocomplete: "new-password", maxlength: 72, required: true }) : null;
+  const err = h("p", { class: "bad small", role: "alert" });
+  const btn = h("button", { class: "btn", type: "submit" }, signup ? "가입하기" : "로그인");
+  const mail = h("form", { onsubmit: ev => { ev.preventDefault(); (async () => {
+      err.textContent = ""; btn.disabled = true;
+      try {
+        const e = email.value.trim();
+        if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error("이메일 형식으로 적어 주세요.");
+        if (signup){
+          if (pw.value.length < 8) throw new Error("비밀번호는 8자 이상이어야 합니다.");
+          if (pw.value !== pw2.value) throw new Error("비밀번호 확인이 서로 다릅니다.");
+          await signUp(e, pw.value);
+        } else await signIn(e, pw.value);
+        pw.value = ""; if (pw2) pw2.value = "";
+        await go(S.tab);
+      } catch (x){ err.textContent = x.message; pw.value = ""; if (pw2) pw2.value = ""; }
+      finally { btn.disabled = false; }
+    })(); } },
+    h("div", { class: "grid" }, field("이메일", email, "wide"), field("비밀번호" + (signup ? "(8자 이상)" : ""), pw, "wide"), pw2 ? field("비밀번호 확인", pw2, "wide") : null),
+    err,
+    h("div", { class: "row", style: "justify-content:space-between;margin-top:8px" },
+      h("button", { class: "btn ghost", type: "button", onclick: () => { authMode = signup ? "login" : "signup"; mailOpen = true; showAuth(); } }, signup ? "이미 계정이 있어요" : "처음이에요, 가입하기"),
+      btn));
+  const gErr = h("p", { class: "bad small", role: "alert" }, msg || "");
+  const google = h("button", { class: "google", type: "button", onclick: async () => {
+      gErr.textContent = ""; google.disabled = true;
+      try { await signInGoogle(); } catch (x){ gErr.textContent = x.message; box.open = true; } finally { google.disabled = false; }
+    } }, h("img", { src: GOOGLE_G, alt: "", width: 20, height: 20 }), "Google로 계속하기");
+  const box = h("details", { open: mailOpen, ontoggle: () => { mailOpen = box.open; } }, h("summary", {}, "이메일로 " + (signup ? "가입하기" : "로그인")), mail);
+  return h("div", { class: "card edit", style: "max-width:420px" },
+    h("h2", {}, "로그인하고 저장하기"),
+    h("p", { class: "muted small" }, "처음이면 계정이 바로 만들어집니다. 구글에서는 이름, 이메일, 프로필 사진만 받습니다."),
+    google, gErr, box,
+    h("p", { class: "small", style: "margin:12px 0 0" }, h("button", { class: "link", type: "button", onclick: () => go("day") }, "로그인 없이 써 보기")));
+}
+
+/* ============ 탭 ============ */
+const TABS = [["post", "작업 기록"], ["day", "다이어리"], ["plan", "계획"], ["todo", "할 일"], ["review", "돌아보기"], ["exp", "5일 비교"], ["account", "내 계정"], ["log", "실제 기록"]];
+const TITLE = { post: ["무엇을 고쳤고, 왜 고쳤나", "만들면서 바꾼 것과 그 이유를 날짜별로 적습니다."], day: ["계획한 시간, 실제로 걸린 시간", "왼쪽에 할 일과 예상 시간을 적고, 끝나면 오른쪽에 실제 시간을 남기세요."], plan: ["무엇을, 얼마나 걸려서 할까", "예상 시간을 먼저 적어 두면 나중에 실제와 비교할 수 있습니다."], todo: ["오늘 할 일", "끝나면 실제로 걸린 시간을 남기세요."],
+  log: ["실제로 걸린 시간", "계획한 값은 바뀌지 않고, 실제 기록만 따로 쌓입니다."], review: ["계획과 실제는 얼마나 달랐을까", "예상과 실제를 모두 적은 할 일만 비교합니다."],
+  exp: ["규칙을 바꾸니 어떻게 달라졌을까", "5일 동안 같은 것을 기록하고, 중간에 규칙을 하나만 바꿔 봅니다."], account: ["내 계정", ""] };
+function renderTabs(){
+  $("#tabs").replaceChildren(...TABS.filter(t => t[0] !== "log").map(([id, label]) =>   // 실제 기록은 할 일에서 들어간다
+    h("button", { role: "tab", "aria-selected": (S.tab === "log" ? "todo" : S.tab) === id ? "true" : "false", onclick: () => go(id) }, label)));
+}
+async function go(tab){
+  const mine = ++nav;
+  S.tab = TABS.some(t => t[0] === tab) ? tab : "";
+  let session;
+  try { session = await currentSession(); $("#fatal").replaceChildren(); }
+  catch (e){ $("#fatal").replaceChildren(h("div", { class: "banner-err" }, e.message)); return; }
+  if (mine !== nav) return;
+  S.tab = S.tab || (session ? "day" : "post"); location.hash = S.tab;   // 처음 온 사람에게는 공개 기록부터 보여 준다
+  if (S.trial !== !session) Object.assign(S, blank(), { tab: S.tab, trial: !session });   // 체험에서 고르던 것이 내 계정 화면으로 넘어가지 않게
+  S.signedIn = !!session; S.email = session ? session.user.email : ""; S.uid = session ? session.user.id : "";
+  $("#logoutBtn").hidden = !session; $("#loginBtn").hidden = !!session;
+  [$("#title").textContent, $("#notice").textContent] = TITLE[S.tab];
+  renderTabs();
+  await guard(async () => {
+    await loadMeta();
+    const plans = (await api("GET", "/api/plans")).items;
+    if (mine !== nav) return;
+    S.plans = plans; const v = h("div"); $("#view").replaceChildren(v);
+    await ({ post: viewPost, day: viewDay, plan: viewPlan, todo: viewTodo, log: viewLog, review: viewReview, exp: S.trial ? viewLocked : viewExp, account: S.trial ? viewLocked : viewAccount }[S.tab])(v);
+  });
+}
+
+async function viewLocked(v){
+  v.append(h("div", { class: "card" }, h("h2", {}, "로그인하면 쓸 수 있습니다"), h("p", {}, S.tab === "exp" ? "날짜를 서버가 정하고 5일 동안 이어서 기록하는 기능이라 계정이 필요합니다." : "내 자료 내려받기, 로그아웃, 계정 삭제를 여기서 합니다."),
+    h("button", { class: "btn", type: "button", onclick: () => { authMode = "login"; showAuth(); } }, "로그인")));
+}
+
+/* ============ 작업 기록: 공개한 글은 누구나, 비공개 글은 나만 ============ */
+const REASONS = ["써 보니 불편해서", "안전하지 않아서", "목적에 맞지 않아서", "너무 커져서", "근거가 부족해서", "그 밖의 이유"];
+const dot = day => day.slice(5).replace("-", ".");
+const nickField = () => h("input", { maxlength: 20, autocomplete: "off", placeholder: "글과 댓글에 보이는 이름, 2자 이상" });
+async function saveNick(input){
+  if (!input || S.nick) return;
+  const name = vText({ nickname: input.value }, "nickname", 20);
+  if ([...name].length < 2) throw new ApiError("별명: 2자 이상이어야 합니다.");
+  await sameUser(); S.nick = (await remote("nickname_save", { p_name: name })).nickname;
+}
+async function viewPost(v){
+  const q = S.post, mine = nav; let data;
+  try { data = await remote("post_list", { p_mine: q.mine }); }
+  catch (e){
+    if (e.authLost) throw e;
+    if (mine === nav) v.append(h("div", { class: "card" }, h("h2", {}, "기록을 불러오지 못했습니다"), h("p", {}, e.message), h("button", { class: "btn", type: "button", onclick: () => go("post") }, "다시 불러오기")));
+    return;
+  }
+  if (mine !== nav) return;
+  S.nick = data.nickname;
+  if (q.edit){ v.append(postForm(q.edit)); return; }
+  const items = data.items, why = h("div", { class: "whys", role: "group", "aria-label": "고친 이유로 거르기" }), list = h("div", { class: "posts" }), detail = h("article", { class: "detail", tabindex: "-1" });
+  const shown = () => items.filter(p => !q.reason || p.reason === q.reason);
+  function draw(){
+    // shortcut: 이유별 개수를 화면에서 센다. 글이 200개를 넘으면 DB의 GROUP BY로 바꾼다
+    const count = REASONS.map(r => items.filter(p => p.reason === r).length), top = Math.max(1, ...count);
+    why.replaceChildren(...REASONS.map((r, i) => count[i] ? h("button", { type: "button", "aria-pressed": String(q.reason === r), onclick: () => { q.reason = q.reason === r ? "" : r; draw(); [...why.children].find(b => b.textContent.startsWith(r)).focus(); } },
+      h("span", {}, r), h("i", { style: "width:" + count[i] / top * 100 + "%" }), h("b", {}, count[i])) : null).filter(Boolean));
+    const now = shown(); if (!now.some(p => p.id === q.id)) q.id = now.length ? now[0].id : "";
+    list.replaceChildren(...now.map(p => h("button", { class: "post", type: "button", "aria-current": p.id === q.id ? "true" : null, onclick: () => { q.id = p.id; draw(); if (innerWidth <= 760){ detail.scrollIntoView(); detail.focus({ preventScroll: true }); } } },
+      h("time", { datetime: p.work_date }, dot(p.work_date)), h("span", {}, h("b", {}, p.title), h("small", {}, p.project, p.is_public ? null : ", 나만 보기", p.comment_count ? ", 댓글 " + p.comment_count : null)))));
+    const p = now.find(x => x.id === q.id); detail.hidden = !p; if (p) postDetail(detail, p);
+  }
+  if (S.signedIn) v.append(h("div", { class: "row", style: "margin-bottom:16px" }, h("button", { class: "btn", type: "button", onclick: () => { q.edit = {}; go("post"); } }, "기록 적기"),
+    h("button", { class: "btn ghost", type: "button", "aria-pressed": String(q.mine), onclick: () => { q.mine = !q.mine; go("post"); } }, q.mine ? "모두 보기" : "내 기록만 보기")));
+  if (!items.length){ v.append(h("p", { class: "muted" }, S.signedIn ? "아직 기록이 없습니다. 무엇을 고쳤고 왜 고쳤는지 하나 적어 보세요." : "아직 공개한 기록이 없습니다.")); return; }
+  v.append(why, h("div", { class: "split" }, list, detail)); draw();
+}
+/* 링크 칸에 공개 GitHub 저장소나 커밋 주소를 넣으면 무엇을 고쳤는지 여기서 본다. 누를 때만 GitHub에 묻는다(로그인 없이는 1시간 60번). */
+const GH_LINK = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/commit\/([0-9a-f]{7,40}))?\/?$/i, ghCache = new Map();
+async function ghGet(url){
+  if (ghCache.has(url)) return ghCache.get(url);
+  const res = await fetch(url, { headers: { accept: "application/vnd.github+json" } }).catch(() => { throw new Error("GitHub에 연결하지 못했습니다."); });
+  if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? "GitHub에서 잠시 막았습니다. 1시간에 60번까지라 나중에 다시 눌러 주세요." : "불러오지 못했습니다. 공개 저장소만 볼 수 있으니 주소를 확인해 주세요.");
+  const data = await res.json(); ghCache.set(url, data); return data;
+}
+const ghFiles = c => h("ul", { class: "small" }, (c.files || []).map(f => h("li", {}, f.filename + " +" + f.additions + " −" + f.deletions)));
+function ghLoader(label, box, load){
+  const b = h("button", { class: "link", type: "button", onclick: async () => {
+    b.disabled = true; fill(box, h("p", { class: "small muted" }, "불러오는 중"));
+    try { fill(box, await load()); b.hidden = true; } catch (e){ fill(box, h("p", { class: "small" }, e.message)); b.disabled = false; }
+  } }, label);
+  return b;
+}
+function commitView(p){
+  const [, owner, repo, sha] = GH_LINK.exec(p.link) || [];
+  if (!repo || [owner, repo].some(x => x === "." || x === "..")) return null;
+  const base = "https://api.github.com/repos/" + owner + "/" + repo + "/commits", out = h("div", {});
+  const line = c => { const files = h("div", {});
+    return h("div", {}, h("p", {}, h("small", { class: "muted" }, dot(c.commit.author.date.slice(0, 10)) + " "), h("a", { href: "https://github.com/" + owner + "/" + repo + "/commit/" + encodeURIComponent(c.sha), target: "_blank", rel: "noopener noreferrer" }, c.commit.message.split("\n")[0])),
+      sha ? ghFiles(c) : [ghLoader("바뀐 파일", files, async () => ghFiles(await ghGet(base + "/" + encodeURIComponent(c.sha)))), files]); };
+  const load = async () => {
+    if (sha) return line(await ghGet(base + "/" + sha));
+    const list = await ghGet(base + "?per_page=5&until=" + encodeURIComponent(p.work_date + "T23:59:59+09:00"));
+    return list.length ? list.map(line) : h("p", { class: "small muted" }, "이 날짜까지의 커밋이 없습니다.");
+  };
+  return h("section", {}, ghLoader("커밋 보기", out, load), out);
+}
+function postDetail(box, p){
+  const act = (fn, a, msg) => guard(async () => { await sameUser(); await remote(fn, { p_id: p.id, ...a }); toast(msg); await go("post"); }), talk = h("section", { class: "talk" });
+  fill(box, h("p", { class: "small muted" }, p.work_date.replaceAll("-", ". ") + ", " + p.project + ", " + p.nickname), h("h2", {}, p.title),
+    p.mine ? h("div", { class: "row" }, h("span", { class: "chip" }, p.is_public ? "모두에게 공개" : "나만 보기"),
+      h("button", { class: "link", type: "button", onclick: () => act("post_publish", { p_public: !p.is_public }, p.is_public ? "이제 나만 볼 수 있습니다." : "이제 누구나 볼 수 있습니다.") }, p.is_public ? "비공개로 바꾸기" : "공개로 바꾸기"),
+      h("button", { class: "link", type: "button", onclick: () => { S.post.edit = p; go("post"); } }, "고치기"),
+      h("button", { class: "link", type: "button", onclick: async () => { if (await uiConfirm("이 글과 달린 댓글을 지울까요? 되돌릴 수 없습니다.")) act("post_delete", {}, "지웠습니다."); } }, "글 지우기")) : null,
+    h("h3", {}, "왜 고쳤나"), h("p", { class: "body" }, p.why), p.look_back ? [h("h3", {}, "지금 돌아보면"), h("p", { class: "body" }, p.look_back)] : null,
+    p.link ? h("p", {}, h("a", { href: p.link, target: "_blank", rel: "noopener noreferrer" }, "고친 내용 보기")) : null, p.link ? commitView(p) : null, talk);
+  postTalk(talk, p);
+}
+async function postTalk(box, p){
+  const old = () => !box.isConnected || S.post.id !== p.id;
+  box.replaceChildren(h("h3", {}, "댓글"), h("p", { class: "small muted" }, "불러오는 중"));
+  let items;
+  try { items = await remote("comment_list", { p_post_id: p.id }); }
+  catch (e){ if (!old()) box.replaceChildren(h("h3", {}, "댓글"), h("p", { class: "small bad" }, e.message)); return; }
+  if (old()) return;
+  const nick = S.signedIn && !S.nick ? nickField() : null, body = h("textarea", { maxlength: 500 }), send = h("button", { class: "btn sm", type: "submit" }, "댓글 쓰기");
+  fill(box, h("h3", {}, "댓글 " + items.length),
+    items.map(c => h("div", { class: "comment" }, h("div", { class: "row small" }, h("b", {}, c.nickname), h("span", { class: "muted" }, dt(c.created_at)),
+      c.can_delete ? h("button", { class: "link", type: "button", onclick: () => guard(async () => { if (!(await uiConfirm("이 댓글을 지울까요?"))) return; await sameUser(); await remote("comment_delete", { p_id: c.id }); await postTalk(box, p); }) }, "지우기") : null), h("p", { class: "body" }, c.body))),
+    S.signedIn ? h("form", { onsubmit: ev => { ev.preventDefault(); guard(async () => {
+        const text = vText({ comment: body.value }, "comment", 500);
+        send.disabled = true;
+        try { await saveNick(nick); await sameUser(); await remote("comment_add", { p_post_id: p.id, p_body: text }); await postTalk(box, p); } finally { send.disabled = false; }
+      }); } }, nick ? field("별명", nick) : null, field("댓글", body), h("div", { class: "row end" }, send))
+    : h("button", { class: "btn sm ghost", type: "button", onclick: () => { authMode = "login"; showAuth(); } }, "로그인하고 댓글 쓰기"));
+}
+function postForm(e){
+  const nick = S.nick ? null : nickField(), close = id => { S.post.edit = null; if (id) Object.assign(S.post, { id, reason: "" }); return go("post"); };
+  const f = { title: h("input", { maxlength: 200, value: e.title || "", placeholder: "예: 회사 모드를 넣었다가 같은 날 뺐다" }), project: h("input", { maxlength: 60, value: e.project || "" }), date: h("input", { type: "date", value: e.work_date || S.meta.today_seoul }),
+    reason: h("select", { value: e.reason || REASONS[0] }, REASONS.map(r => h("option", { value: r }, r))), why: h("textarea", { maxlength: 1000, value: e.why || "" }), back: h("textarea", { maxlength: 1000, value: e.look_back || "" }),
+    link: h("input", { type: "url", maxlength: 300, value: e.link || "", placeholder: "https://github.com/아이디/저장소" }), open: h("select", { value: e.is_public ? "1" : "" }, h("option", { value: "" }, "나만 보기"), h("option", { value: "1" }, "모두에게 공개")) };
+  const save = h("button", { class: "btn", type: "submit" }, "저장");
+  return h("form", { class: "card edit", novalidate: true, onsubmit: ev => { ev.preventDefault(); guard(async () => {
+      const b = { post_title: f.title.value, project: f.project.value, work_date: f.date.value, why: f.why.value, look_back: f.back.value, link: f.link.value };
+      const args = { p_id: e.id || null, p_date: vDate(b, "work_date"), p_project: vText(b, "project", 60), p_title: vText(b, "post_title", 200), p_reason: f.reason.value, p_why: vText(b, "why", 1000), p_look_back: vText(b, "look_back", 1000, false), p_link: vText(b, "link", 300, false), p_public: f.open.value === "1" };
+      if (args.p_link && !/^https:\/\/\S+$/.test(args.p_link)) throw new ApiError("링크: https://로 시작하는 주소여야 합니다.");
+      save.disabled = true;
+      try { await saveNick(nick); await sameUser(); const p = await remote("post_save", args); toast(p.is_public ? "저장했습니다. 누구나 볼 수 있습니다." : "저장했습니다. 나만 볼 수 있습니다."); await close(p.id); } finally { save.disabled = false; }
+    }); } },
+    h("h2", {}, e.id ? "기록 고치기" : "기록 적기"),
+    h("div", { class: "grid" }, nick ? field("별명", nick, "wide") : null, field("무엇을 고쳤나", f.title, "wide"), field("작업 이름", f.project), field("날짜", f.date), field("이유", f.reason), field("왜 고쳤나, 내 말로", f.why, "wide"),
+      field("지금 돌아보면 (안 적어도 됩니다)", f.back, "wide"), field("링크 (안 적어도 됩니다)", f.link, "wide"), field("누가 볼 수 있나", f.open)),
+    h("div", { class: "row end", style: "margin-top:12px" }, h("button", { class: "btn ghost", type: "button", onclick: () => close() }, "취소"), save));
+}
+
+/* ============ 다이어리: 왼쪽은 계획, 오른쪽은 실제 ============ */
+const DOW = ["월", "화", "수", "목", "금", "토", "일"];
+const dayName = day => { const [, m, d] = day.split("-").map(Number); return m + "월 " + d + "일 " + DOW[(new Date(day).getUTCDay() + 6) % 7] + "요일"; };
+const verdict = d => d > 0 ? d + "분 더" : d < 0 ? -d + "분 빨리" : "딱 맞음";
+async function viewDay(v){
+  const today = S.meta.today_seoul, day = S.day || today, start = monday(day), todos = (await api("GET", "/api/todos?sort=created")).items, mine = todos.filter(t => t.deadline === day);
+  const plans = S.plans.filter(p => p.start_date <= day && day <= p.end_date), open = x => { S.day = x; go("day"); };
+  if (S.trial) v.append(h("div", { class: "trial" }, h("p", {}, h("b", {}, "로그인 없이 써 보는 중입니다. "), "처음 보이는 기록은 예시이고, 적은 내용은 이 브라우저에만 남습니다. 로그인하면 내 계정에 저장되어 다른 기기에서도 볼 수 있습니다."),
+    h("button", { class: "btn", type: "button", onclick: () => { authMode = "signup"; showAuth(); } }, "가입하고 저장하기")));
+  else moveCard(v);
+  v.append(h("div", { class: "week" }, h("button", { class: "btn sm ghost", type: "button", onclick: () => open(addDays(day, -7)) }, "지난주"),
+    DOW.map((name, i) => { const x = addDays(start, i), n = todos.filter(t => t.deadline === x).length;
+      return h("button", { type: "button", "data-day": x, "aria-current": x === day ? "date" : null, "aria-label": dayName(x) + ", 할 일 " + n + "개", onclick: () => open(x) }, h("span", {}, name), h("b", {}, +x.slice(8)), h("i", { class: n ? "dot" : "" })); }),
+    h("button", { class: "btn sm ghost", type: "button", onclick: () => open(addDays(day, 7)) }, "다음 주")));
+
+  const title = h("input", { "aria-label": "할 일 이름", maxlength: 200, placeholder: "할 일" }), est = h("input", { "aria-label": "예상 시간(분)", type: "number", min: 0, placeholder: "예상(분)" });
+  const pick = plans.length > 1 ? h("select", { "aria-label": "어느 계획" }, plans.map(p => h("option", { value: p.id }, p.title))) : null, save = h("button", { class: "btn", type: "submit" }, "적기");
+  const form = h("form", { class: "add", onsubmit: ev => { ev.preventDefault(); guard(async () => {
+      const body = { title: title.value, deadline: day, priority: 2, tags: "", estimated_minutes: est.value };
+      vText(body, "title", 200); vInt(body, "estimated_minutes", 0, 100000);   // 빈칸이면 주간 계획부터 만들지 않는다
+      save.disabled = true;
+      try {
+        body.plan_id = pick ? pick.value : plans.length ? plans[0].id : (await api("POST", "/api/plans", { title: dayName(start).replace(/ .요일/, "") + " 주", category: "기타", start_date: start, end_date: addDays(start, 6), priority: 2, success_criteria: "적은 일 끝내기", estimated_minutes: 0 })).item.id;
+        await api("POST", "/api/todos", body); await go("day");
+      } finally { save.disabled = false; }
+    }); } }, title, est, pick, save);
+  const done = mine.filter(t => t.status === "done" && t.estimated_minutes != null && t.actual_minutes > 0), sum = k => done.reduce((s, t) => s + t[k], 0), E = sum("estimated_minutes"), A = sum("actual_minutes"), top = Math.max(1, E, A);
+  v.append(h("section", { class: "book" },
+    h("div", { class: "date" }, h("h2", {}, dayName(day)), day === today ? h("span", { class: "chip" }, "오늘입니다") : h("button", { class: "btn sm ghost", type: "button", onclick: () => open("") }, "오늘")),
+    h("div", { class: "heads" }, h("h3", { class: "h-plan" }, "계획한 일"), h("h3", { class: "h-act" }, "실제로 한 일")),
+    mine.length ? mine.map(dayLine) : h("p", { class: "empty muted" }, "아직 적은 일이 없습니다. 아래에 할 일과 예상 시간을 적어 보세요."),
+    form,
+    done.length ? h("div", { class: "total" }, h("div", { class: "track", role: "img", "aria-label": "예상 " + E + "분, 실제 " + A + "분" }, h("i", { class: "plan", style: "width:" + E / top * 100 + "%" }), h("i", { class: A > E ? "over" : "act", style: "width:" + A / top * 100 + "%" })),
+      h("p", {}, "끝낸 일 " + done.length + "개, 예상 " + E + "분, 실제 " + A + "분. ", h("b", {}, verdict(A - E)))) : null));
+
+  const p = plans[0];
+  if (p){
+    const last = S.plans.filter(x => x.end_date < p.start_date).sort((a, b) => b.end_date.localeCompare(a.end_date))[0];
+    const [now, before] = await Promise.all([p, last].map(x => x ? api("GET", "/api/review?plan_id=" + x.id) : {}));
+    if (before.carry_text) v.append(h("div", { class: "carry" }, "'" + last.title + "'에서 넘긴 한 줄", h("b", {}, before.carry_text)));
+    const text = h("input", { "aria-label": "다음 계획으로 넘길 한 줄", maxlength: 200, value: now.carry_text || "", placeholder: "예: 이론 정리는 예상보다 20분 더 잡기" });
+    v.append(h("form", { class: "card", onsubmit: ev => { ev.preventDefault(); guard(async () => { await api("PUT", "/api/plans/" + p.id + "/carry", { text: text.value }); toast("저장했습니다. 다음 계획을 세울 때 보여 드릴게요."); }); } },
+      h("h2", {}, "이번 계획을 돌아보고 한 줄"), h("p", { class: "muted small" }, "'" + p.title + "'에 저장되고, 다음 계획 때 다시 보입니다."), h("div", { class: "row" }, h("div", { style: "flex:1;min-width:200px" }, text), h("button", { class: "btn", type: "submit" }, "저장"))));
+  }
+}
+function dayLine(t){
+  const key = uid(), some = t.log_count > 0, d = t.actual_minutes - t.estimated_minutes, know = t.estimated_minutes != null && t.actual_minutes > 0;
+  let right;
+  if (t.status === "done") right = h("div", { class: "r" }, h("strong", {}, t.actual_minutes > 0 ? t.actual_minutes + "분" : "시간 안 적음"), know ? h("span", { class: "chip " + (d > 0 ? "orange" : "") }, verdict(d)) : null,
+    h("button", { class: "link", type: "button", onclick: () => guard(async () => { await api("POST", "/api/todos/" + t.id + "/reopen"); go("day"); }) }, "되돌리기"));
+  else {
+    const m = h("input", { "aria-label": t.title + ", 실제 걸린 시간(분)", type: "number", min: 0, placeholder: some ? "더 걸린 분" : "걸린 시간(분)" }), b = h("button", { class: "btn sm", type: "submit" }, "끝냄");
+    right = h("form", { class: "r", onsubmit: ev => { ev.preventDefault(); guard(async () => {
+        const actual = vInt({ actual_minutes: m.value }, "actual_minutes", 0, 100000);
+        b.disabled = true;
+        try { await api("POST", "/api/todos/" + t.id + "/complete", { actual_minutes: actual }, { "Idempotency-Key": "day-" + key }); await go("day"); } finally { b.disabled = false; }
+      }); } }, some ? h("span", { class: "small muted" }, "지금까지 " + t.actual_minutes + "분") : null, m, b);
+  }
+  return h("div", { class: "line" }, h("div", { class: "l" }, h("span", { class: "ttl" }, t.title), h("span", { class: "num" }, t.estimated_minutes == null ? "예상 없음" : t.estimated_minutes + "분"),
+    h("button", { class: "link", type: "button", "aria-label": t.title + " 고치기", onclick: () => { S.editTodo = t; go("todo"); } }, "고치기"),
+    h("button", { class: "link", type: "button", "aria-label": t.title + " 시각과 막힌 이유 적기", onclick: () => { S.logTodo = t.id; go("log"); } }, "자세히")), right);
+}
+function moveCard(v){   // 체험하며 적은 것이 있으면, 물어본 뒤에만 옮긴다
+  const mine = trialMine(); if (!mine) return;
+  const b = h("button", { class: "btn", type: "button", onclick: () => guard(async () => {
+      b.disabled = true;
+      try { await sameUser(); const r = await importT06(mine); trialClear(); toast("할 일 " + r.todos + "개와 실제 기록 " + r.exec_logs + "개를 내 계정에 저장했습니다."); await go("day"); } finally { b.disabled = false; }
+    }) }, "내 계정으로 옮기기");
+  v.append(h("div", { class: "trial" }, h("p", {}, h("b", {}, "로그인 전에 적은 할 일 " + mine.todos.length + "개가 있습니다. "), "내 계정으로 옮길까요? 예시는 옮기지 않습니다."), b,
+    h("button", { class: "btn ghost", type: "button", onclick: () => guard(async () => { if (await uiConfirm("로그인 전에 적은 기록을 이 브라우저에서 지울까요? 되돌릴 수 없습니다.")){ trialClear(); go("day"); } }) }, "지우기")));
+}
+
+/* ============ 카드 1 — 계획 세우기 ============ */
+async function viewPlan(v){
+  const e = S.editPlan;
+  const f = {
+    title: h("input", { maxlength: 200, value: e ? e.title : "", placeholder: "예: 이번 주 네트워크 공부" }),
+    category: h("select", { value: e ? e.category : "공부" }, [...new Set([...CATS, ...(e ? [e.category] : [])])].map(c => h("option", { value: c }, c))),
+    start: h("input", { type: "date", value: e ? e.start_date : S.meta.today_seoul }),
+    end: h("input", { type: "date", value: e ? e.end_date : S.meta.today_seoul }),
+    prio: prioSelect(e ? e.priority : 2),
+    crit: h("textarea", { maxlength: 500, placeholder: "어떻게 되면 성공인가요? 예: 5일 모두 하기" }, e ? e.success_criteria : ""),
+    est: h("input", { type: "number", min: 0, step: 5, value: e ? e.estimated_minutes : 60 }),
+  };
+  f.crit.value = e ? e.success_criteria : "";
+  const save = h("button", { class: "btn", type: "submit" }, e ? "계획 고치기 저장" : "계획 만들기");
+  const form = h("form", { class: "card" + (e ? " edit" : ""), onsubmit: ev => { ev.preventDefault(); guard(async () => {
+      save.disabled = true;
+      const body = { title: f.title.value, category: f.category.value, start_date: f.start.value, end_date: f.end.value,
+        priority: +f.prio.value, success_criteria: f.crit.value, estimated_minutes: +f.est.value };
+      try {
+        if (e) await api("PUT", "/api/plans/" + e.id, body); else await api("POST", "/api/plans", body);
+        toast(e ? "고쳤습니다. 예전 값은 수정 이력에 남았습니다." : "계획을 만들었습니다.");
+        S.editPlan = null; await go("plan");
+      } finally { save.disabled = false; }
+    }); } },
+    h("h2", {}, e ? "계획 고치기" : "새 계획"),
+    h("p", { class: "muted small" }, "고치면 예전 값은 수정 이력에 남습니다. 오차는 할 일마다 적은 예상 시간으로 계산합니다."),
+    h("div", { class: "grid" },
+      field("계획 이름", f.title, "wide"), field("종류", f.category), field("시작일", f.start), field("끝나는 날", f.end),
+      field("우선순위", f.prio), field("예상 시간(분)", f.est), field("성공 기준", f.crit, "wide")),
+    h("div", { class: "row end", style: "margin-top:10px" },
+      e ? h("button", { class: "btn ghost", type: "button", onclick: () => { S.editPlan = null; go("plan"); } }, "취소") : null, save));
+  // shortcut: 최근 계획 5개에서만 찾는다. 더 오래된 것도 필요하면 DB 함수로 한 번에 읽는다
+  for (const p of e ? [] : [...S.plans].sort((a, b) => b.end_date.localeCompare(a.end_date)).slice(0, 5)){
+    const carry = (await api("GET", "/api/review?plan_id=" + p.id)).carry_text;
+    if (carry){ v.append(h("div", { class: "carry" }, "'" + p.title + "'에서 넘긴 한 줄", h("b", {}, carry))); break; }
+  }
+  v.append(form);
+
+  const list = h("div", { class: "card" }, h("h2", {}, "내 계획 " + S.plans.length + "개"));
+  if (!S.plans.length) list.append(h("p", { class: "muted" }, "아직 계획이 없습니다. 위에서 하나 만들어 보세요."));
+  for (const p of S.plans){
+    const hist = h("div", { hidden: true });
+    list.append(h("div", { class: "item" },
+      h("div", { class: "ttl" }, p.title),
+      h("div", { class: "chips" }, h("span", { class: "chip" }, p.category),
+        h("span", { class: "chip" }, p.start_date + " ~ " + p.end_date),
+        h("span", { class: "chip " + (p.priority === 1 ? "red" : "") }, "우선순위 " + PRIO[p.priority]),
+        h("span", { class: "chip" }, "예상 " + min(p.estimated_minutes))),
+      h("p", { class: "small" }, "성공 기준: " + p.success_criteria),
+      h("div", { class: "row" },
+        h("button", { class: "btn sm", onclick: () => { S.editPlan = p; go("plan"); window.scrollTo(0, 0); } }, "고치기"),
+        h("button", { class: "btn sm ghost", onclick: () => guard(async () => {
+            if (!hist.hidden) { hist.hidden = true; return; }
+            const items = (await api("GET", "/api/plans/" + p.id + "/history")).items;
+            hist.replaceChildren(items.length
+              ? h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["바뀐 시각", "항목", "예전 값", "지금 값"].map(x => h("th", {}, x)))),
+                  h("tbody", {}, items.map(i => h("tr", {}, h("td", {}, dt(i.changed_at)), h("td", {}, i.field), h("td", {}, i.old_value), h("td", {}, i.new_value))))))
+              : h("p", { class: "muted small" }, "아직 고친 적이 없습니다."));
+            hist.hidden = false; }) }, "수정 이력"),
+        h("button", { class: "btn sm ghost", onclick: () => { S.planId = p.id; go("todo"); } }, "할 일 보기"),
+        h("button", { class: "btn sm danger", onclick: () => guard(async () => {
+            if (!(await uiConfirm("계획과 딸린 할 일·실행 기록이 모두 지워집니다. 지울까요?"))) return;
+            await api("DELETE", "/api/plans/" + p.id); if (S.planId === p.id) S.planId = ""; toast("지웠습니다."); go("plan"); }) }, "지우기")),
+      hist));
+  }
+  v.append(list);
+}
+
+/* ============ 카드 2 — 할 일 다루기 ============ */
+async function viewTodo(v){
+  const q = S.todoQ, e = S.editTodo;
+  const fPlan = planSelect(e ? e.plan_id : (S.planId || (S.plans[0] || {}).id));
+  const f = {
+    title: h("input", { maxlength: 200, value: e ? e.title : "", placeholder: "할 일 이름" }),
+    deadline: h("input", { type: "date", value: e ? e.deadline || "" : "" }),
+    prio: prioSelect(e ? e.priority : 2),
+    tags: h("input", { value: e ? e.tags.join(", ") : "", placeholder: "쉼표로 구분: 운동, 공부" }),
+    est: h("input", { type: "number", min: 0, step: 5, value: e && e.estimated_minutes != null ? e.estimated_minutes : "" }),
+  };
+  const save = h("button", { class: "btn", type: "submit" }, e ? "할 일 고치기 저장" : "할 일 추가");
+  v.append(h("form", { class: "card" + (e ? " edit" : ""), onsubmit: ev => { ev.preventDefault(); guard(async () => {
+      save.disabled = true;
+      const body = { plan_id: fPlan.value, title: f.title.value, deadline: f.deadline.value || null, priority: +f.prio.value,
+        tags: f.tags.value, estimated_minutes: f.est.value === "" ? null : +f.est.value };
+      try {
+        if (e) await api("PUT", "/api/todos/" + e.id, { ...body, status: e.status }); else await api("POST", "/api/todos", body);
+        toast(e ? "고쳤습니다." : "할 일을 추가했습니다."); S.editTodo = null; await go("todo");
+      } finally { save.disabled = false; }
+    }); } },
+    h("h2", {}, e ? "할 일 고치기" : "할 일 추가"),
+    h("div", { class: "grid" }, field("딸린 계획", fPlan, "wide"), field("할 일", f.title, "wide"), field("마감일", f.deadline),
+      field("우선순위", f.prio), field("예상 시간(분)", f.est), field("태그", f.tags)),
+    h("div", { class: "row end", style: "margin-top:10px" },
+      e ? h("button", { class: "btn ghost", type: "button", onclick: () => { S.editTodo = null; go("todo"); } }, "취소") : null, save)));
+
+  const listBox = h("div"), sortLine = h("p", { class: "small", style: "font-weight:600" }), count = h("span", { class: "muted small" });
+  async function reload(){
+    await guard(async () => {
+      const qs = new URLSearchParams({ sort: q.sort, dir: q.dir });
+      if (S.planId) qs.set("plan_id", S.planId);
+      for (const k of ["q", "status", "priority", "tag"]) if (q[k]) qs.set(k, q[k]);
+      if (q.delayed) qs.set("delayed", "1");
+      const r = await api("GET", "/api/todos?" + qs);
+      sortLine.textContent = "정렬 기준: " + r.sort_description;
+      count.textContent = r.items.length + "건";
+      listBox.replaceChildren(...(r.items.length ? r.items.map(todoRow) : [h("p", { class: "muted" }, "조건에 맞는 할 일이 없습니다.")]));
+    });
+  }
+  let timer; const later = () => { clearTimeout(timer); timer = setTimeout(reload, 250); };
+  const sel = (key, opts) => h("select", { value: q[key], onchange: ev => { q[key] = ev.target.value; reload(); } },
+    opts.map(([val, label]) => h("option", { value: val }, label)));
+  const planFilter = planSelect(S.planId, true); planFilter.onchange = () => { S.planId = planFilter.value; if (!e && S.planId) fPlan.value = S.planId; reload(); };
+  const delayed = h("input", { type: "checkbox", checked: !!q.delayed, style: "width:auto", onchange: ev => { q.delayed = ev.target.checked; reload(); } });
+  v.append(h("div", { class: "card" },
+    h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "할 일 목록"), count),
+    h("div", { class: "grid" },
+      field("검색(이름·태그)", h("input", { value: q.q, placeholder: "검색어", oninput: ev => { q.q = ev.target.value; later(); } })),
+      field("계획", planFilter),
+      field("상태", sel("status", [["", "전체"], ["open", "안 끝난 것"], ["todo", "할 일"], ["doing", "진행 중"], ["done", "완료"]])),
+      field("우선순위", sel("priority", [["", "전체"], ["1", "높음"], ["2", "보통"], ["3", "낮음"]])),
+      field("태그", h("input", { value: q.tag, placeholder: "정확히 일치", oninput: ev => { q.tag = ev.target.value; later(); } })),
+      field("정렬", sel("sort", [["deadline", "마감일"], ["priority", "우선순위"], ["estimate", "예상 시간"], ["created", "만든 순서"], ["title", "제목"]])),
+      field("방향", sel("dir", [["asc", "오름차순"], ["desc", "내림차순"]])),
+      h("div", {}, h("label", {}, "지연된 것만"), h("label", { style: "font-weight:400" }, delayed, " 마감이 오늘(서울)보다 앞선 미완료"))),
+    sortLine, listBox));
+  reload();
+}
+function completePanel(t){
+  // 완료할 때 실행 기록(시작·끝·걸린 시간·막힌 이유)도 함께 남길 수 있다. 비워 두면 완료만 기록된다.
+  const f = { s: h("input", { type: "datetime-local" }), e: h("input", { type: "datetime-local" }),
+    a: h("input", { type: "number", min: 0, placeholder: "비우면 시작·끝으로 계산" }), b: h("input", { maxlength: 300, placeholder: "막혔다면 이유" }) };
+  const key = "ui-complete-" + t.id + "-" + uid();   // 같은 완료를 두 번 보내도 기록 1건
+  const go2 = h("button", { class: "btn sm", type: "button", onclick: () => guard(async () => {
+      go2.disabled = true;
+      try {
+        const r = await api("POST", "/api/todos/" + t.id + "/complete", { started_at: toKst(f.s.value) || null, ended_at: toKst(f.e.value) || null,
+          actual_minutes: f.a.value === "" ? null : +f.a.value, blocked_reason: f.b.value }, { "Idempotency-Key": key });
+        toast(r.duplicate ? "이미 완료된 할 일입니다(기록은 1건)." : "완료했습니다."); go("todo");
+      } finally { go2.disabled = false; }
+    }) }, "완료로 바꾸기");
+  return h("div", { class: "card edit", style: "margin:8px 0 0" },
+    h("div", { class: "grid" }, field("시작 시각(서울)", f.s), field("끝 시각(서울)", f.e), field("걸린 시간(분)", f.a), field("막혔던 이유", f.b)),
+    h("div", { class: "row end", style: "margin-top:8px" }, go2));
+}
+function todoRow(t){
+  const panel = completePanel(t); panel.hidden = true;
+  return h("div", { class: "item" + (t.status === "done" ? " done" : "") },
+    h("div", { class: "ttl" }, t.title),
+    h("div", { class: "chips" },
+      h("span", { class: "chip " + (t.status === "done" ? "green" : "") }, STATUS[t.status]),
+      h("span", { class: "chip" }, t.plan_title),
+      h("span", { class: "chip " + (t.delayed ? "red" : "") }, "마감 " + (t.deadline || "없음") + (t.delayed ? " · 지연" : "")),
+      h("span", { class: "chip " + (t.priority === 1 ? "red" : "") }, "우선순위 " + PRIO[t.priority]),
+      h("span", { class: "chip" }, "예상 " + min(t.estimated_minutes) + " / 실제 " + min(t.actual_minutes)),
+      t.blocked ? h("span", { class: "chip orange" }, "막힘 있음") : null,
+      t.tags.map(g => h("span", { class: "chip" }, "#" + g))),
+    h("div", { class: "row" },
+      t.status === "done"
+        ? h("button", { class: "btn sm ghost", onclick: () => guard(async () => { await api("POST", "/api/todos/" + t.id + "/reopen"); toast("진행 중으로 되돌렸습니다."); go("todo"); }) }, "되돌리기")
+        : [t.status === "todo" ? h("button", { class: "btn sm ghost", onclick: () => guard(async () => {
+              const now = await oneTodo(t.id);   // 다른 창에서 고친 내용을 옛값으로 덮지 않게 다시 읽는다
+              await api("PUT", "/api/todos/" + t.id, { ...now, status: "doing" }); go("todo"); }) }, "시작") : null,
+           h("button", { class: "btn sm", onclick: () => { panel.hidden = !panel.hidden; } }, "완료")],
+      h("button", { class: "btn sm ghost", onclick: () => { S.logTodo = t.id; go("log"); } }, "기록 남기기"),
+      h("button", { class: "btn sm ghost", onclick: () => { S.editTodo = t; go("todo"); window.scrollTo(0, 0); } }, "고치기"),
+      h("button", { class: "btn sm danger", onclick: () => guard(async () => {
+          if (!(await uiConfirm("이 할 일과 실행 기록을 지울까요?"))) return;
+          await api("DELETE", "/api/todos/" + t.id); toast("지웠습니다."); go("todo"); }) }, "지우기")),
+    panel);
+}
+
+/* ============ 카드 3 — 실제로 한 일 적기 ============ */
+async function viewLog(v){
+  const todos = (await api("GET", "/api/todos?sort=created")).items;
+  if (!todos.length){ v.append(h("div", { class: "card" }, h("p", {}, "먼저 할 일을 만들어 주세요."))); return; }
+  if (!todos.some(t => t.id === S.logTodo)) S.logTodo = todos[0].id;
+  let key = uid();   // 같은 입력을 두 번 보내도 기록 1건이 되게 하는 열쇠
+  const sel = h("select", { value: S.logTodo }, todos.map(t => h("option", { value: t.id }, t.title + " (" + STATUS[t.status] + ")")));
+  const f = { s: h("input", { type: "datetime-local" }), e: h("input", { type: "datetime-local" }),
+    a: h("input", { type: "number", min: 0, placeholder: "비우면 시작·끝으로 계산" }), b: h("input", { maxlength: 300, placeholder: "막혔다면 이유를 적기" }) };
+  const planBox = h("p", { class: "small muted" }), listBox = h("div");
+  const cur = () => todos.find(t => t.id === sel.value);
+  async function refresh(){
+    S.logTodo = sel.value; const t = cur();
+    planBox.textContent = "원래 계획 값(기록을 저장해도 바뀌지 않음) — 마감 " + (t.deadline || "없음") + " · 우선순위 " + PRIO[t.priority] + " · 예상 " + min(t.estimated_minutes);
+    const logs = (await api("GET", "/api/logs?todo_id=" + t.id)).items;
+    listBox.replaceChildren(...(logs.length ? logs.map(l => h("div", { class: "item" },
+      h("div", { class: "chips" }, l.is_completion ? h("span", { class: "chip green" }, "완료 기록") : h("span", { class: "chip" }, "실행 기록")),
+      h("div", { class: "small" }, "시작 " + dt(l.started_at) + " · 끝 " + dt(l.ended_at) + " · 걸린 시간 " + min(l.actual_minutes)),
+      l.blocked_reason ? h("div", { class: "small" }, "막힌 이유: " + l.blocked_reason) : null,
+      l.is_completion ? null : h("button", { class: "btn sm danger", onclick: () => guard(async () => {
+        if (!(await uiConfirm("이 실행 기록을 지울까요? 되돌릴 수 없습니다."))) return;
+        await api("DELETE", "/api/logs/" + l.id); await refresh(); }) }, "지우기")))
+      : [h("p", { class: "muted" }, "이 할 일의 실행 기록이 아직 없습니다.")]));
+  }
+  sel.onchange = refresh;
+  const save = h("button", { class: "btn", type: "submit" }, "실행 기록 저장");
+  v.append(h("form", { class: "card", oninput: () => { key = uid(); }, onsubmit: ev => { ev.preventDefault(); guard(async () => {   // 내용을 바꾸면 새 기록이다
+      save.disabled = true;
+      try {
+        const r = await api("POST", "/api/logs", { todo_id: sel.value, started_at: toKst(f.s.value) || null, ended_at: toKst(f.e.value) || null,
+          actual_minutes: f.a.value === "" ? null : +f.a.value, blocked_reason: f.b.value }, { "Idempotency-Key": key });
+        toast(r.duplicate ? "같은 요청이라 기록은 1건만 남았습니다." : "실행 기록을 저장했습니다.");
+        key = uid(); Object.values(f).forEach(x => x.value = ""); await refresh();   // 고른 할 일은 그대로 둔다
+      } finally { save.disabled = false; }
+    }); } },
+    h("h2", {}, "실제로 한 일 적기"),
+    h("p", { class: "muted small" }, "걸린 시간만 적어도 됩니다. 시각은 서울 시간입니다."),
+    h("div", { class: "grid" }, field("어느 할 일", sel, "wide"), field("시작 시각", f.s), field("끝 시각", f.e), field("실제 걸린 시간(분)", f.a), field("막혔던 이유", f.b, "wide")),
+    planBox, h("div", { class: "row end" }, save)));
+  v.append(h("div", { class: "card" }, h("h2", {}, "이 할 일의 기록"), listBox));
+  refresh();
+}
+
+/* ============ 카드 4 — 돌아보기 ============ */
+const METRICS = [["todo", "계획한 일", r => r.todo_count + "개"], ["done", "완료", r => r.done_count + "개"], ["delayed", "지연", r => r.delayed_count + "개"],
+  ["blocked", "막힘", r => r.blocked_count + "개"], ["estimate", "예상 시간 합계", r => min(r.estimated_minutes)], ["actual", "실제 시간 합계", r => min(r.actual_minutes)]];
+async function viewReview(v){
+  const R = S.review, planSel = planSelect(S.planId, true);
+  const from = h("input", { type: "date", value: R.from }), to = h("input", { type: "date", value: R.to });
+  const body = h("div");
+  let turn = 0;
+  const apply = () => { S.planId = planSel.value; R.from = from.value; R.to = to.value; draw(); };
+  [planSel, from, to].forEach(x => x.onchange = apply);
+  v.append(body, h("div", { class: "card" }, h("h2", {}, "비교할 범위"),
+    h("div", { class: "grid" }, field("계획", planSel), field("기간 시작(이 날 이후 끝나는 계획)", from), field("기간 끝(이 날 이전에 시작한 계획)", to))));
+  async function draw(){
+    const mine = ++turn, planId = S.planId;
+    await guard(async () => {
+      const qs = new URLSearchParams(); if (planId) qs.set("plan_id", planId); if (R.from) qs.set("from", R.from); if (R.to) qs.set("to", R.to);
+      const q2 = new URLSearchParams(qs); q2.set("metric", "todo");
+      const [r, all, periods] = await Promise.all([api("GET", "/api/review?" + qs), api("GET", "/api/review/records?" + q2), periodCard()]);
+      const drill = h("div");
+      if (R.metric) await drawRecords(drill, qs);
+      if (mine !== turn) return;   // 그사이 다른 계획을 골랐으면 늦게 온 결과는 버린다
+      const tiles = h("div", { class: "tiles" }, METRICS.map(([k, label, fn]) =>
+        h("button", { class: "tile", "aria-pressed": R.metric === k ? "true" : "false", onclick: () => { R.metric = k; draw(); } }, h("b", {}, fn(r)), h("span", {}, label))));
+      body.replaceChildren(gapCard(all.items), carryCard(r, planId), h("div", { class: "card" }, h("h2", {}, "숫자와 근거"),
+        h("p", { class: "small muted" }, "숫자를 누르면 그 숫자가 나온 기록이 나옵니다. 지연은 마감이 지났는데 끝나지 않은 일, 막힘은 막힌 이유를 적은 일입니다."), tiles), drill, periods);
+    });
+  }
+  function gapCard(items){
+    const both = items.filter(t => t.estimated_minutes != null && t.actual_minutes > 0);   // 기록이 없으면 DB가 0을 준다
+    if (!both.length) return h("div", { class: "card" }, h("h2", {}, "아직 비교할 기록이 없습니다"), h("p", { class: "muted" }, "할 일에 예상 시간을 적고, 끝난 뒤 실제로 걸린 시간을 남기면 여기에 오차가 나옵니다."),
+      h("button", { class: "btn", type: "button", onclick: () => go("todo") }, "할 일로 가기"));
+    const gap = Math.round(both.reduce((s, t) => s + Math.abs(t.actual_minutes - t.estimated_minutes), 0) / both.length), top = Math.max(1, ...both.flatMap(t => [t.estimated_minutes, t.actual_minutes]));
+    return h("div", { class: "card" }, h("div", { class: "gap", id: "gap" }, min(gap)),
+      h("p", { class: "muted" }, "할 일 " + both.length + "개의 평균 오차. 빨리 끝난 것과 오래 걸린 것 모두 오차로 셉니다" + (items.length > both.length ? ". 시간이 비어 있는 " + (items.length - both.length) + "개는 뺐습니다" : "")),
+      both.map(t => { const d = t.actual_minutes - t.estimated_minutes, w = n => "width:" + n / top * 100 + "%";
+        return h("div", { class: "bar" }, h("div", { class: "name" }, t.title),
+          h("div", { class: "track", role: "img", "aria-label": "예상 " + t.estimated_minutes + "분, 실제 " + t.actual_minutes + "분" }, h("i", { class: "plan", style: w(t.estimated_minutes) }), h("i", { class: d > 0 ? "over" : "act", style: w(t.actual_minutes) })),
+          h("div", { class: "val" }, signed(d))); }),
+      h("div", { class: "key small muted" }, h("span", {}, h("i", { class: "plan" }), "예상"), h("span", {}, h("i", { class: "act" }), "실제"), h("span", {}, h("i", { class: "over" }), "예상보다 오래 걸림")));
+  }
+  async function drawRecords(box, qs){
+    const q2 = new URLSearchParams(qs); q2.set("metric", R.metric);
+    const r = await api("GET", "/api/review/records?" + q2);
+    const label = METRICS.find(m => m[0] === R.metric)[1];
+    const rows = r.items.map(t => h("tr", {}, h("td", {}, t.title), h("td", {}, STATUS[t.status]), h("td", {}, t.deadline || "—"),
+      h("td", {}, min(t.estimated_minutes)), h("td", {}, min(t.actual_minutes))));
+    box.append(h("div", { class: "card edit" }, h("h3", {}, "'" + label + "' 숫자의 근거 — 할 일 " + r.items.length + "건"),
+      h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["할 일", "상태", "마감", "예상", "실제"].map(x => h("th", {}, x)))), h("tbody", {}, rows))),
+      r.logs.length ? [h("h3", { style: "margin-top:12px" }, "근거가 된 실행 기록 " + r.logs.length + "건"),
+        h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["할 일", "시작", "끝", "걸린 시간", "막힌 이유"].map(x => h("th", {}, x)))),
+          h("tbody", {}, r.logs.map(l => h("tr", {}, h("td", {}, l.todo_title), h("td", {}, dt(l.started_at)), h("td", {}, dt(l.ended_at)), h("td", {}, min(l.actual_minutes)), h("td", {}, l.blocked_reason || "—"))))))] : null));
+  }
+  async function periodCard(){   // 기간(계획)별로 모아 보기
+    const qs = new URLSearchParams(); if (R.from) qs.set("from", R.from); if (R.to) qs.set("to", R.to);
+    const items = (await api("GET", "/api/review/periods?" + qs)).items;
+    const heads = ["기간", "계획", "계획한 일", "완료", "지연", "막힘", "예상 합계", "실제 합계"];
+    return h("div", { class: "card" }, h("h2", {}, "기간별 모아 보기"),
+      items.length ? h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))),
+        h("tbody", {}, items.map(p => h("tr", {}, h("td", {}, p.start_date + " ~ " + p.end_date), h("td", {}, p.title), h("td", {}, p.todo_count), h("td", {}, p.done_count),
+          h("td", {}, p.delayed_count), h("td", {}, p.blocked_count), h("td", {}, min(p.estimated_minutes)), h("td", {}, min(p.actual_minutes)))))))
+        : h("p", { class: "muted" }, "이 기간에 해당하는 계획이 없습니다."));
+  }
+  function carryCard(r, planId){
+    const input = h("input", { maxlength: 200, value: r.carry_text || "", placeholder: "고칠 점 한 가지를 다음 계획으로 넘기기", disabled: r.carry_text === null });
+    return h("div", { class: "card" }, h("h2", {}, "다음 계획으로 넘길 한 줄"),
+      r.carry_text === null ? h("p", { class: "muted small" }, "아래에서 계획을 하나 고르면 적을 수 있습니다.") : null,
+      h("div", { class: "row" }, h("div", { style: "flex:1;min-width:220px" }, input),
+        h("button", { class: "btn", disabled: r.carry_text === null, onclick: () => guard(async () => { await api("PUT", "/api/plans/" + planId + "/carry", { text: input.value }); toast("저장했습니다. 다음 계획을 세울 때 보여 드릴게요."); }) }, "저장")));
+  }
+  draw();
+}
+
+/* ============ 5일 기록 ============ */
+const WEEKDAYS = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
+async function viewExp(v){
+  const r = await api("GET", "/api/experiment");
+  if (!r.experiment){
+    const f = {
+      q: h("textarea", { maxlength: 200, placeholder: "예: 하루 30분 운동 계획을 나는 지킬 수 있을까?" }),
+      m: h("input", { maxlength: 60, placeholder: "예: 하루 실제 운동 시간" }),
+      u: h("input", { maxlength: 20, placeholder: "예: 분" }),
+      d: h("select", { value: "1" }, [0, 1, 2, 3].map(n => h("option", { value: n }, "소수 " + n + "째 자리까지"))),
+      w: h("select", { value: "1" }, WEEKDAYS.map((n, i) => h("option", { value: i + 1 }, n))),
+    };
+    const save = h("button", { class: "btn", type: "submit" }, "질문과 지표 고정하기");
+    v.append(h("form", { class: "card edit", onsubmit: ev => { ev.preventDefault(); guard(async () => {
+        save.disabled = true;
+        try {
+          await api("POST", "/api/experiment", { question: f.q.value, metric_name: f.m.value, unit: f.u.value, rounding_digits: +f.d.value, week_start: +f.w.value });
+          toast("고정했습니다. 이제 매일 값을 기록하세요."); go("exp");
+        } finally { save.disabled = false; }
+      }); } },
+      h("h2", {}, "1일차: 5일 동안 알아볼 질문 정하기"),
+      h("p", { class: "muted small" }, "질문 한 문장, 관찰 지표 하나, 단위를 정합니다. 첫 기록을 남긴 뒤에는 바꿀 수 없습니다."),
+      h("div", { class: "grid" }, field("질문(한 문장)", f.q, "wide"), field("관찰 지표", f.m), field("단위", f.u), field("반올림 자리", f.d), field("주 시작 요일", f.w)),
+      h("div", { class: "row end", style: "margin-top:10px" }, save)));
+    return;
+  }
+  const ex = r.experiment, u = ex.unit, n = r.total.days, today = r.records.find(x => x.record_date === r.today_seoul);
+  const full = n >= 5 && !today;
+  v.append(h("div", { class: "card" }, h("h2", {}, "질문"), h("p", { style: "font-weight:700" }, ex.question),
+    h("p", { class: "small" }, "관찰 지표: " + ex.metric_name + " (단위: " + u + ")"),
+    h("ul", { class: "small" }, Object.entries({ "평균": r.rules.average, "반올림": r.rules.rounding, "빠진 날": r.rules.missing, "같은 날 중복": r.rules.duplicate,
+      "유난히 튀는 값": r.rules.outlier, "주 시작 요일": r.rules.week_start }).map(([k, t]) => h("li", {}, k + ": " + t)))));
+
+  if (n){
+    const top = Math.max(1e-9, ...r.records.map(d => +d.value)); let changed = false;
+    v.append(h("div", { class: "card" }, h("h2", {}, "날짜별 " + ex.metric_name), r.records.map(d => {
+      const line = !changed && d.phase === "after" && r.rule_change; if (line) changed = true;
+      return [line ? h("div", { class: "change" }, r.rule_change.rule_before + "에서 " + r.rule_change.rule_after + "으로") : null,
+        h("div", { class: "bar" }, h("div", { class: "name" }, d.record_date), h("div", { class: "track" }, h("i", { class: "act", style: "width:" + d.value / top * 100 + "%" })), h("div", { class: "val" }, d.value + u))]; })));
+  }
+  const val = h("input", { type: "number", min: 0, step: "0.01", value: today ? today.value : "" }), note = h("input", { maxlength: 200, value: today ? today.note : "", placeholder: "메모(선택)" });
+  const saveBtn = h("button", { class: "btn", type: "submit", disabled: full }, today ? "오늘 값 고치기" : "오늘 값 기록");
+  v.append(h("form", { class: "card" + (full ? "" : " edit"), onsubmit: ev => { ev.preventDefault(); guard(async () => {
+      saveBtn.disabled = true;
+      try {
+        const res = await api("POST", "/api/daily", { value: val.value, note: note.value });
+        toast(res.updated ? "오늘 값을 고쳤습니다(하루 1건)." : "오늘 기록을 남겼습니다."); go("exp");
+      } finally { saveBtn.disabled = false; }
+    }); } },
+    h("h2", {}, "오늘(서울 " + r.today_seoul + ") 기록, " + n + "일째 / 5일"),
+    full ? h("p", { class: "ok" }, "5일 기록이 완성되었습니다.") : h("p", { class: "muted small" }, "날짜는 서버가 정합니다. 같은 날 다시 보내면 그날 값을 덮어씁니다."),
+    h("div", { class: "grid" }, field(ex.metric_name + " (" + u + ")", val), field("메모", note)),
+    h("div", { class: "row end", style: "margin-top:10px" }, saveBtn)));
+
+  const phaseChip = p => p === "before" ? h("span", { class: "chip" }, "변경 전") : p === "after" ? h("span", { class: "chip green" }, "변경 후") : "—";
+  v.append(h("div", { class: "card" }, h("h2", {}, "기록"),
+    r.records.length ? h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["날짜", "값(" + u + ")", "구분", "표시", "남긴 시각(서울)", "메모"].map(t => h("th", {}, t)))),
+      h("tbody", {}, r.records.map(d => h("tr", {}, h("td", {}, d.record_date), h("td", {}, d.value), h("td", {}, phaseChip(d.phase)),
+        h("td", {}, d.outlier ? h("span", { class: "chip orange" }, "유난히 튐") : "—"), h("td", {}, fmtKst(d.created_at)), h("td", {}, d.note || "—")))))) : h("p", { class: "muted" }, "아직 기록이 없습니다."),
+    r.missing_dates.length ? h("p", { class: "small" }, "빠진 날: " + r.missing_dates.join(", ") + " (평균의 날 수에서 뺌)") : null,
+    n ? h("p", { class: "small" }, "합계 확인: " + r.records.map(d => d.value).join(" + ") + " = " + r.total.sum + " " + u + " → 평균 " + r.total.sum + " ÷ " + n + " = " + r.total.avg + " " + u) : null));
+
+  const rc = r.rule_change;
+  if (rc){
+    v.append(h("div", { class: "card" }, h("h2", {}, "계획 규칙을 바꾼 기록"),
+      h("p", { class: "small" }, "바꾼 시각(서울): " + fmtKst(rc.changed_at) + " · 그때까지 쌓인 기록 " + rc.records_before + "일 (2일차 뒤, 3일차 앞)"),
+      h("p", { class: "small" }, "이유: " + rc.reason), h("p", { class: "small" }, "바꾸기 전: " + rc.rule_before + "  →  바꾼 뒤: " + rc.rule_after)));
+  } else {
+    const f = { r: h("input", { maxlength: 300 }), b: h("input", { maxlength: 200, placeholder: "예: 하루 30분 운동" }), a: h("input", { maxlength: 200, placeholder: "예: 하루 20분 운동" }) };
+    const can = n === 2, go2 = h("button", { class: "btn", type: "submit", disabled: !can }, "규칙 바꾸기 기록");
+    v.append(h("form", { class: "card", onsubmit: ev => { ev.preventDefault(); guard(async () => {
+        if (!(await uiConfirm("계획 규칙은 한 번만 바꿀 수 있고, 바꾼 시각이 기록됩니다. 진행할까요?"))) return;
+        go2.disabled = true;
+        try { await api("POST", "/api/rule-change", { reason: f.r.value, rule_before: f.b.value, rule_after: f.a.value }); toast("규칙 변경을 기록했습니다."); go("exp"); }
+        finally { go2.disabled = !can; }
+      }); } },
+      h("h2", {}, "계획 규칙 바꾸기 (한 번)"),
+      h("p", { class: "muted small" }, can ? "2일차 기록까지 남겼습니다. 3일차 기록을 하기 전에 계획 규칙을 하나만 바꿔 보세요." : "2일차 기록을 남긴 뒤, 3일차 기록 전에만 바꿀 수 있습니다. (지금 " + n + "일)"),
+      h("div", { class: "grid" }, field("바꾸는 이유", f.r, "wide"), field("바꾸기 전 규칙", f.b), field("바꾼 뒤 규칙", f.a)),
+      h("div", { class: "row end", style: "margin-top:10px" }, go2)));
+  }
+
+  if (r.before && r.after){
+    const row = (name, g) => h("tr", {}, h("td", {}, name), h("td", {}, g.days + "일"), h("td", {}, g.sum + " " + u), h("td", {}, g.avg == null ? "—" : g.avg + " " + u));
+    v.append(h("div", { class: "card" }, h("h2", {}, "규칙 바꾸기 전·후 비교"),
+      h("p", { class: "muted small" }, "같은 지표(" + ex.metric_name + "), 같은 단위(" + u + "), 같은 계산 규칙(평균 = 합계 ÷ 기록한 날 수)으로 비교합니다."),
+      h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["구분", "기록한 날", "합계", "평균"].map(t => h("th", {}, t)))),
+        h("tbody", {}, row("바꾸기 전", r.before), row("바꾼 뒤", r.after), row("전체", r.total)))),
+      h("p", { class: "small muted" }, "결과가 나빠졌어도 그대로 두세요. 왜 그렇게 됐는지 한 줄로 적어 두면 됩니다.")));
+  }
+  if (r.weeks.length) v.append(h("div", { class: "card" }, h("h2", {}, "주별 합계 (주 시작: " + r.rules.week_start + ")"),
+    h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["주 시작일", "기록한 날", "합계"].map(t => h("th", {}, t)))),
+      h("tbody", {}, r.weeks.map(w => h("tr", {}, h("td", {}, w.week_start), h("td", {}, w.days + "일"), h("td", {}, w.sum + " " + u))))))));
+}
+
+/* ============ 내 계정 ============ */
+function downloadJson(name, obj){
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+async function viewAccount(v){
+  v.append(h("div", { class: "card" }, h("h2", {}, "내 계정"), h("p", {}, "로그인한 이메일: ", h("b", {}, S.email)),
+    h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => guard(async () => { await signOutNow(); showAuth("로그아웃했습니다."); }) }, "로그아웃"))));
+
+  v.append(h("div", { class: "card" }, h("h2", {}, "내 자료 내보내기"),
+    h("p", { class: "muted small" }, "내 계획·할 일·실행 기록·5일 기록을 파일 하나(JSON)로 내려받습니다. 다른 사람의 자료는 들어 있지 않습니다."),
+    h("button", { class: "btn", type: "button", onclick: () => guard(async () => { await sameUser(); downloadJson("gap-note-" + todayKst() + ".json", await exportData()); }) }, "내 자료 내려받기")));
+
+  const file = h("input", { type: "file", accept: ".json,application/json" }), out = h("p", { class: "small" });
+  const impBtn = h("button", { class: "btn", type: "button", onclick: () => guard(async () => {
+      const fl = file.files[0];
+      if (!fl) throw new Error("내보낸 파일을 먼저 고르세요.");
+      if (fl.size > 5 * 1024 * 1024) throw new Error("파일이 너무 큽니다(5MB 이하).");
+      let data;
+      try { data = JSON.parse(await fl.text()); } catch { throw new Error("JSON 파일이 아닙니다."); }
+      const c = k => Array.isArray(data[k]) ? data[k].length : 0;
+      if (!(await uiConfirm("계획 " + c("plans") + "개, 할 일 " + c("todos") + "개, 실행 기록 " + c("exec_logs") + "개를 내 계정으로 가져옵니다. 이미 가져온 파일이면 중복되니 한 번만 하세요. 진행할까요?"))) return;
+      impBtn.disabled = true;
+      try { await sameUser(); const r = await importT06(data); out.textContent = "가져왔습니다: 계획 " + r.plans + "개 · 할 일 " + r.todos + "개 · 실행 기록 " + r.exec_logs + "개"; out.className = "small ok"; file.value = ""; }
+      finally { impBtn.disabled = false; }
+    }) }, "내 계정으로 가져오기");
+  v.append(h("div", { class: "card" }, h("h2", {}, "이전 버전 자료 가져오기"),
+    h("p", { class: "muted small" }, "로그인이 없던 이전 버전에서 내보낸 파일만 가져올 수 있습니다. 지금 버전에서 내려받은 파일은 아직 되돌려 넣을 수 없습니다."), file,
+    h("div", { class: "row", style: "margin-top:8px" }, impBtn), out));
+
+  const typed = h("input", { placeholder: "삭제", style: "max-width:140px" });
+  const delBtn = h("button", { class: "btn danger", type: "button", disabled: true, onclick: () => guard(async () => {
+      if (!(await uiConfirm("정말 계정을 삭제할까요? 내 자료도 함께 영구 삭제되고 되돌릴 수 없습니다."))) return;
+      delBtn.disabled = true;
+      await deleteAccount(); authMode = "login"; showAuth("계정과 내 자료를 삭제했습니다.");
+    }) }, "계정과 내 자료 삭제");
+  typed.oninput = () => { delBtn.disabled = typed.value.trim() !== "삭제"; };
+  v.append(h("div", { class: "card" }, h("h2", {}, "계정 삭제"),
+    h("p", { class: "small" }, "계정을 삭제하면 내 계획·할 일·실행 기록·5일 기록이 ", h("b", {}, "함께 영구 삭제"), "됩니다. 되돌릴 수 없습니다."),
+    h("div", { class: "row" }, h("span", { class: "small" }, "확인을 위해 '삭제'라고 입력:"), typed, delBtn)));
+}
+
+$("#loginBtn").onclick = () => { authMode = "login"; showAuth(); };
+$("#logoutBtn").onclick = () => guard(async () => { await signOutNow(); showAuth("로그아웃했습니다."); });
+try { client().auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.signedIn) showAuth("로그아웃되었습니다."); }); } catch (e) { /* 설정 전에는 go() 가 안내를 띄운다 */ }
+
+/* ============ 시작 ============ */
+async function startApp(search, hash){
+  try { await go(await finishGoogle(search, hash) ? "day" : hash.slice(1)); }
+  catch (e){ showAuth(e.message); }
+}
+startApp(location.search, location.hash);
+</script>
+</body>
+</html>
